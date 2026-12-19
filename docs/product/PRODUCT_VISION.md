@@ -1,7 +1,8 @@
 # AEI — Visão do Produto
 
 > Estado: **definido** — especificação funcional v1.1 aprovada como referência (2026-12-19).
-> Documento canónico: [FUNCTIONAL_SPECIFICATION.md](FUNCTIONAL_SPECIFICATION.md).
+> Documento central do produto: [PRODUCT_MASTER.md](PRODUCT_MASTER.md).
+> Especificação detalhada: [FUNCTIONAL_SPECIFICATION.md](FUNCTIONAL_SPECIFICATION.md).
 
 ## O que é o AEI
 
