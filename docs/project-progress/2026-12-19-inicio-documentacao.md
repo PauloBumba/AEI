@@ -28,8 +28,13 @@
 
 - **ADRs 0003–0009 criados (todos "Proposto", exceto 0008 "Adiado"):** fontes de dados por rede, modelo de dados PostgreSQL+PostGIS+pgvector, IA distribuída, resiliência/degradação, privacidade/política editorial, Kubernetes (adiado com gatilhos objetivos) e modelo preditivo (camadas: sinais → índice v1 → estatístico v2 → publicação com histórico de acertos).
 
+- **Especificação funcional v1.1 aprovada** (`docs/product/`): AEI é plataforma pública de inteligência eleitoral — história, resultados, partidos, candidatos, documentos, indicadores, Research Desk com IA. **Dois ambientes:** público sem login (portal + Research Desk com limites) e administração com login por convite. Área pessoal/cadastro público removidos do MVP. Monitoramento de redes, IA sobre redes e modelo preditivo ficam **pós-MVP**.
+- MVP organizado em **7 entregas verificáveis** (fundação → dados eleitorais → portal → dashboards → Research Desk → admin → homologação). Kafka e cluster distribuído adiados até necessidade comprovada.
+- README, ROADMAP e PROJECT_STATUS atualizados para a nova definição do produto.
+
 ## Em aberto / próximos passos
 
 - Rever e aceitar/ajustar ADRs 0001 e 0003–0009 — cada um tem "Pendências" concretas.
-- Ações externas do Paulo: aprovação Meta (B6), fonte oficial de resultados (B5), acesso NuGet (B3), envio do pacote completo (B1).
+- **Entrega 1 — Fundação**: inspeção do repositório e scaffolding do monorepo (quando autorizado a programar).
+- Ações externas do Paulo: fonte oficial de resultados (B5), pacotes NuGet (B3), envio do pacote completo (B1); aprovação Meta (B6) é pós-MVP.
 - Primeira tarefa prática futura: golden dataset para avaliação dos modelos de IA.

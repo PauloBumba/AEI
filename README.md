@@ -1,21 +1,22 @@
 # AEI — Angola Election Intelligence
 
-Plataforma de inteligência artificial para **prever os resultados das eleições em Angola** com base na informação que circula nas redes sociais.
-
-## O problema
-
-As conversas políticas em Angola acontecem sobretudo em redes sociais (Facebook, WhatsApp, TikTok, X), mas não existe um sistema que transforme esse fluxo de informação em sinais úteis: intenção de voto, sentimento, narrativas dominantes e dinâmicas regionais de campanha. Estudos académicos, jornalistas e observadores eleitorais precisam hoje de fazer essa leitura manualmente, sem ferramentas.
+Plataforma pública de **inteligência eleitoral, informação histórica e investigação política baseada em dados** sobre Angola.
 
 ## O que o AEI faz
 
-1. **Recolhe** dados públicos de **múltiplas redes sociais** (Facebook, X, TikTok, etc.) sobre temas políticos e eleitorais em Angola.
-2. **Processa** o conteúdo com IA (híbrida: modelos locais via Ollama + APIs externas quando justificável): sentimento, tópicos, narrativas, alcance.
-3. **Produz** a funcionalidade central: **estimativa de resultados eleitorais** — intenção de voto por partido, por província, com intervalo de confiança, atualizada ao longo da campanha.
-4. **Valida** as previsões contra resultados oficiais ao longo do tempo e publica o desempenho da metodologia.
+O público pode, **sem criar conta**:
 
-**Audiência:** jornalistas e cidadãos — o produto privilegia clareza, mapas e explicabilidade em vez de APIs complexas.
+1. **Consultar a história eleitoral** — eleições de 1992 a 2022, com contexto e fontes.
+2. **Explorar resultados** — por eleição, partido, província e município, sempre com fonte e estado de validação.
+3. **Conhecer partidos e candidatos** — páginas documentadas, sem informação inventada.
+4. **Acompanhar acontecimentos, documentos, indicadores e pesquisas** — cada um com proveniência e limitações declaradas.
+5. **Usar o AI Research Desk** — perguntas em linguagem natural sobre documentos e dados, com citações verificáveis e limites de uso.
 
-**Princípio editorial:** previsões são estimativas com incerteza declarada, nunca apresentadas como facto.
+A administração (com login) gere eleições, resultados, documentos, fontes, utilizadores e auditoria.
+
+> **Fora do MVP:** monitoramento massivo de redes sociais, análise de sentimento nacional, modelos preditivos e previsões eleitorais. A arquitetura é preparada para isso (ver [docs/architecture/](docs/architecture/)), mas a prioridade é uma base de dados eleitoral confiável. Ver [docs/product/MVP_SCOPE.md](docs/product/MVP_SCOPE.md).
+
+**Princípio editorial:** resultados oficiais, pesquisas, observações sociais e análises de IA são categorias separadas — nunca misturadas. Nenhum número é publicado sem validação.
 
 > **Estado atual:** fase de conceção e documentação. Nenhuma funcionalidade está implementada. Ver [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
@@ -38,16 +39,15 @@ O design é orientado a eventos: coletores publicam eventos de conteúdo bruto n
 
 | Camada | Tecnologia | Função |
 |---|---|---|
-| Backend | .NET (ASP.NET Core) | API REST, workers, mensageria |
-| Frontend | React + TypeScript | Dashboard, visualizações, relatórios |
-| IA/ML | Python + Ollama (+ APIs externas pontuais) | Modelos de linguagem; híbrido local/nuvem por custo e privacidade |
-| Dados | PostgreSQL | Persistência principal (dados eleitorais, análises) |
-| Mensageria | Kafka + RabbitMQ (MassTransit) | Filas de eventos entre coletores, workers e IA |
-| Cache | Redis | Cache operacional, filas auxiliares, estado |
-| Storage | MinIO | Ficheiros, snapshots, artefactos de modelos |
+| Backend | .NET (ASP.NET Core) | API REST, regras de negócio, auth, gestão, auditoria |
+| Frontend | React + TypeScript | Portal público, dashboards, Research Desk, admin |
+| IA/ML | Python + FastAPI (+ Ollama para modelos locais) | RAG, embeddings, processamento documental, recuperação semântica |
+| Dados | PostgreSQL (+ PostGIS + pgvector) | Persistência, geo, vetores; MinIO para documentos |
+| Mensageria | RabbitMQ + MassTransit | Filas de tarefas; **Kafka adiado** até conectores distribuídos |
+| Cache | Redis | Cache operacional, rate limiting, estado |
 | Infra | Docker / Docker Compose | Ambiente local reproduzível |
 
-> A stack é uma **proposta em validação** — ver decisões pendentes em [docs/adr/](docs/adr/). Nada disto está implementado.
+> A stack segue a especificação funcional; Kafka e cluster distribuído entram quando houver necessidade comprovada. Ver [docs/product/FUNCTIONAL_SPECIFICATION.md](docs/product/FUNCTIONAL_SPECIFICATION.md) e ADRs em [docs/adr/](docs/adr/).
 
 ## Estrutura do repositório (alvo)
 
@@ -69,30 +69,32 @@ AEI/
 
 ## Módulos previstos
 
-- **Coletor multi-fonte** — conectores por rede social (Facebook/Meta, X, TikTok), desenhados como plugins atrás de uma interface comum. Respeita termos de uso e rate limits.
-- **Pipeline de processamento** — ingestão, deduplicação, limpeza, anonimização, normalização (português de Angola, gírias, nomes de partidos).
-- **Camada de IA** — sentimento, tópicos, detetor de narrativas, scoring de menções por região/partido. Ollama para modelos locais; APIs externas apenas se aprovadas.
-- **Modelo preditivo** — agregação de sinais → estimativa de resultados por partido/província com intervalo de confiança; calibrado com resultados oficiais e metodologia publicada.
-- **API e frontend** — dashboards, mapas regionais, séries temporais, relatórios exportáveis.
+- **Portal público** — história eleitoral, eleições, resultados, partidos, candidatos, acontecimentos, documentos, geografia, pesquisas, indicadores, fontes, metodologia. Sem login.
+- **AI Research Desk** (`/research`) — pesquisa com IA sobre documentos e base de dados, com citações e limites de uso. Sem login.
+- **Administração** (`/admin`) — gestão de dados eleitorais, documentos, fontes, utilizadores, permissões, auditoria e operação. Login obrigatório.
+- **Serviço de IA** (Python/FastAPI) — RAG, embeddings, processamento documental.
+- **Motor de ingestão** (pós-MVP) — conectores de redes sociais, Kafka, workers paralelos, IA distribuída — arquitetura já definida em [docs/architecture/DISTRIBUTED_ARCHITECTURE.md](docs/architecture/DISTRIBUTED_ARCHITECTURE.md).
 
 ## Casos de uso
 
 | Ator | Caso de uso | Descrição |
 |---|---|---|
-| **Cidadão** | Consultar previsão atual | Ver estimativa de resultados por partido/província, com data, incerteza e fontes |
-| **Cidadão** | Explorar narrativas | Ver os temas dominantes e como evoluem ao longo do tempo |
-| **Jornalista** | Aprofundar uma região | Filtrar previsões e sinais por província/município e período |
-| **Jornalista** | Obter relatório/export | Gerar resumo exportável com metodologia e fontes para citar |
-| **Investigador/Académico** | Aceder dados via API | Consultar agregados e sinais programaticamente |
-| **Admin** | Gerir fontes e coletores | Ativar/pausar conectores, ver estado e erros |
-| **Admin** | Gerir modelos de IA | Publicar nova `model_version`, agendar reprocessamento |
-| **Admin** | Rever previsões | Aprovar/publicar previsões (human-in-the-loop) |
-| **Sistema** | Reprocessar conteúdo | Quando um novo modelo é publicado, re-enfileirar conteúdos em lote |
-| **Sistema** | Alertar anomalias | Detectar picos de menções, possível evento noticioso ou ataque de bots |
+| **Visitante** | Navegar o portal | História eleitoral, eleições, resultados, partidos, candidatos, documentos — sem conta |
+| **Visitante** | Consultar resultados | Filtrar por eleição, partido, província; ver fonte e estado de validação |
+| **Visitante** | Usar o Research Desk | Perguntar em linguagem natural; receber resposta com citações e fontes; limites de uso |
+| **Jornalista/Pesquisador** | Investigar com fontes | Cruzar documentos, resultados e notícias; verificar proveniência de cada dado |
+| **Administrador** | Gerir dados eleitorais | Criar eleições, importar resultados, gerir partidos/candidatos — fluxo rascunho→revisão→publicação |
+| **Operador de dados** | Validar conteúdo | Importar dados, conferir resultados, resolver inconsistências |
+| **Revisor** | Rever antes de publicar | Validar extrações de documentos e conteúdos |
+| **Admin** | Gerir plataforma | Utilizadores, permissões, conectores, modelos de IA, auditoria |
+| **Sistema** | Processar documentos | Extração, embeddings, indexação para o RAG |
+| **Sistema** | Aplicar limites | Rate limiting e anti-abuso no Research Desk |
 
 ## Diagramas de fluxo
 
-### Pipeline de dados (visão macro)
+> Os diagramas abaixo representam a **arquitetura alvo pós-MVP** (ingestão distribuída e IA sobre redes sociais). O MVP segue um fluxo mais simples — ver [docs/product/MVP_SCOPE.md](docs/product/MVP_SCOPE.md).
+
+### Pipeline de dados (visão macro — arquitetura alvo, pós-MVP)
 
 ```mermaid
 flowchart LR
@@ -192,20 +194,23 @@ stateDiagram-v2
 
 ## Roadmap (alto nível)
 
-| Fase | Conteúdo | Estado |
-|---|---|---|
-| 0 | Documentação, visão, decisões de arquitetura | **Em curso** |
-| 1 | Fundação: repositório, Docker, PostgreSQL, CI | Não iniciado |
-| 2 | Coletor Facebook + pipeline de ingestão | Não iniciado |
-| 3 | Camada de IA (sentimento, tópicos, narrativas) | Não iniciado |
-| 4 | Dashboard e API de consulta | Não iniciado |
-| 5 | Modelo preditivo + validação com resultados oficiais | Não iniciado |
-| 6 | Fontes adicionais (X, TikTok), escala, observabilidade | Não iniciado |
+O MVP segue o plano de entregas da especificação ([docs/product/MVP_SCOPE.md](docs/product/MVP_SCOPE.md)):
 
-Detalhes em [docs/roadmap/](docs/roadmap/).
+| Entrega | Conteúdo | Estado |
+|---|---|---|
+| 1 | Fundação e inventário (monorepo, backend, frontend, BD, auth admin) | **Em curso** (só documentação) |
+| 2 | Dados eleitorais (eleições, resultados, partidos, geografia) | Não iniciado |
+| 3 | Portal público | Não iniciado |
+| 4 | Dashboards | Não iniciado |
+| 5 | Research Desk (RAG) | Não iniciado |
+| 6 | Administração | Não iniciado |
+| 7 | Homologação e publicação do MVP | Não iniciado |
+
+Pós-MVP: monitoramento de redes sociais, IA sobre redes, modelo preditivo, escala distribuída. Detalhes em [docs/roadmap/](docs/roadmap/).
 
 ## Documentação
 
+- [docs/product/](docs/product/) — visão do produto, especificação funcional, escopo do MVP
 - [PROJECT_STATUS.md](PROJECT_STATUS.md) — estado real por área (fonte da verdade do progresso)
 - [docs/architecture/](docs/architecture/) — arquitetura proposta
 - [docs/adr/](docs/adr/) — decisões de arquitetura

@@ -1,66 +1,69 @@
 # Roadmap do AEI
 
 > Estado de cada fase deve ser confirmado em `PROJECT_STATUS.md` e `docs/project-progress/`. Nada conta como feito sem evidência de execução/teste.
+> Alinhado com `docs/product/MVP_SCOPE.md` (plano de 7 entregas).
 
-## Fase 0 — Fundação documental ✅ (em curso)
+## MVP — Entregas 1 a 7
 
-- [x] Repositório com README, PROJECT_STATUS, CHANGELOG
-- [x] Visão do produto documentada
-- [ ] ADRs de arquitetura aprovados
-- [ ] Modelo de dados inicial
-- [ ] Fontes de dados definidas (Meta, X, TikTok, outras)
+### Entrega 1 — Fundação e inventário
+- [ ] Inspeção do repositório / inventário do que existe (InfraControl = matéria-prima)
+- [ ] Monorepo: estrutura de serviços
+- [ ] Backend .NET (validar versão no ambiente)
+- [ ] Frontend React + TypeScript (scaffold, layouts, navegação)
+- [ ] PostgreSQL + PostGIS + pgvector; MinIO; Redis (quando necessário)
+- [ ] Autenticação e permissões **somente admin** (sem login público)
+- [ ] Docker Compose + observabilidade básica (logs, métricas)
+- [ ] CI: build + testes
 
-## Fase 1 — Fundação técnica
+### Entrega 2 — Dados eleitorais
+- [ ] Eleições históricas (1992, 2008, 2012, 2017, 2022)
+- [ ] Resultados oficiais com fonte e validação
+- [ ] Partidos e candidatos
+- [ ] Territórios, províncias, municípios, vigência histórica
+- [ ] Documentos, fontes e proveniência
 
-- [ ] Docker Compose com PostgreSQL, Redis, Kafka, RabbitMQ, MinIO, Ollama
-- [ ] Backend .NET: solution, estrutura de projetos, health checks
-- [ ] Frontend React: scaffold, layout base, autenticação
-- [ ] CI: build + testes automáticos
-- [ ] Deploy de desenvolvimento
+### Entrega 3 — Portal público
+- [ ] Todas as rotas públicas (ver FUNCTIONAL_SPECIFICATION §2)
+- [ ] Busca global
+- [ ] Páginas de consulta com estados vazios honestos ("em preparação")
 
-## Fase 2 — Coleta e ingestão (multi-fonte)
+### Entrega 4 — Dashboards
+- [ ] Visão histórica, resultados por eleição, comparações
+- [ ] Indicadores documentados (definição, fórmula, fonte)
+- [ ] Mapa eleitoral (se dados geográficos validados)
 
-- [ ] Interface comum `IContentSource` + primeiro conector Facebook/Meta (após aprovação B6)
-- [ ] Conectores X e TikTok (estudo de viabilidade de API primeiro)
-- [ ] Publicação de eventos em Kafka (`aei.content.raw`)
-- [ ] Worker de ingestão: normalização, deduplicação, anonimização
-- [ ] Persistência em PostgreSQL + cache em Redis
-- [ ] Testes com dados reais (amostra)
+### Entrega 5 — Research Desk
+- [ ] Serviço Python + FastAPI: RAG, embeddings, recuperação
+- [ ] Consultas com citações verificáveis
+- [ ] Limites de uso e anti-abuso (sessão anónima)
+- [ ] Tratamento de ausência de evidências
 
-## Fase 3 — Inteligência artificial
+### Entrega 6 — Administração
+- [ ] Gestão eleitoral, resultados, partidos, candidatos
+- [ ] Gestão documental e de fontes
+- [ ] Utilizadores, papéis, permissões, auditoria
+- [ ] Publicação controlada (rascunho→revisão→publicado)
 
-- [ ] Pipeline Python de enriquecimento
-- [ ] Análise de sentimento (português de Angola)
-- [ ] Classificação de tópicos e detetor de narrativas
-- [ ] Scoring de menções por região/partido
-- [ ] Avaliação de qualidade dos modelos
+### Entrega 7 — Homologação
+- [ ] Testes integrados, segurança, desempenho
+- [ ] Backup e teste de restauração
+- [ ] Publicação do MVP
 
-## Fase 4 — Produto
+## Pós-MVP (ordem indicativa)
 
-- [ ] API de consulta (agregações, séries temporais)
-- [ ] Dashboard: mapa de Angola, gráficos, filtros
-- [ ] Relatórios exportáveis
-- [ ] Autenticação e permissões
+- Área pessoal / cadastro público (se decidido retomar)
+- Monitoramento de fontes públicas: conectores, Kafka, RabbitMQ/MassTransit, workers paralelos
+- Análise de sentimento e temas em redes sociais
+- Indicadores e pesquisas próprios
+- Modelo preditivo de resultados (ver ADR 0009 — depende de dados históricos)
+- Escala: Kubernetes quando justificar (ADR 0008)
 
-## Fase 5 — Predição e validação
+## Bloqueios
 
-- [ ] Modelo preditivo de intenção de voto
-- [ ] Calibração com resultados eleitorais oficiais (após B5)
-- [ ] Publicação de previsões com intervalo de confiança
-- [ ] Post-mortem após eleições reais
-
-## Fase 6 — Escala e cobertura
-
-- [ ] Fontes adicionais (X, TikTok)
-- [ ] Observabilidade completa
-- [ ] Performance e custo
-- [ ] Documentação pública / open data
-
-## Bloqueios que afetam o roadmap
-
-| Bloqueio | Afeta fases |
+| Bloqueio | Afeta |
 |---|---|
-| B4 — modelos de IA | 3, 5 |
-| B5 — dados oficiais | 5 |
-| B6 — aprovação Meta | 2 |
-| B7 — consentimento | 2, 3 |
+| B1 pacote/repo incompleto | Entrega 1 |
+| B3 NuGet/pacotes | Entrega 1 (backend .NET) |
+| B5 fonte oficial de resultados (CNE) | Entrega 2 |
+| B6 aprovação Meta | Pós-MVP |
+| B7 consentimento/privacidade | Entrega 5 e pós-MVP |
