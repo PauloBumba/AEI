@@ -1,12 +1,14 @@
 # AEI — Documento Mestre do Produto
 
 > **Referência central** para todas as decisões do projeto. Consolida visão, módulos, páginas, modelo conceitual, regras e roadmap.
-> Especificação detalhada: [FUNCTIONAL_SPECIFICATION.md](FUNCTIONAL_SPECIFICATION.md) (v1.2).
+> Especificação detalhada: [FUNCTIONAL_SPECIFICATION.md](FUNCTIONAL_SPECIFICATION.md) (v1.2) + [ELECTION_2027_SPEC.md](ELECTION_2027_SPEC.md) (módulo 2027).
 > Estado: Fase 1 — definição do produto. Última atualização: 2026-12-19.
 
 ## 1. Visão e objetivos
 
 O **AEI — Angola Election Intelligence** é uma **enciclopédia histórica, política e eleitoral de Angola**, com inteligência territorial e memória pública — não apenas um portal de resultados.
+
+**Foco estratégico (v1.3):** o produto prioritário é o **AEI 2027 — Central de Acompanhamento do Ciclo Eleitoral**, preparado para as Eleições Gerais de Angola de 2027 (data a definir por convocação oficial; registo eleitoral até 31/03/2027; votação preferencialmente na 2ª quinzena de agosto). A história eleitoral (1992–2022) é a base, não o fim. Especificação do módulo: [ELECTION_2027_SPEC.md](ELECTION_2027_SPEC.md).
 
 Três dimensões (v1.2):
 

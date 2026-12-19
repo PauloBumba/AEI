@@ -1,10 +1,11 @@
 # AEI — Escopo do MVP e Plano de Entregas
 
-> Complemento de `FUNCTIONAL_SPECIFICATION.md` (v1.2). Decisão de produto: **portal histórico primeiro; monitoramento de redes e predição ficam pós-MVP.**
+> Complemento de `FUNCTIONAL_SPECIFICATION.md` (v1.2) e `ELECTION_2027_SPEC.md`.
+> **Foco estratégico:** o primeiro produto é a **Central de Acompanhamento do Ciclo Eleitoral 2027** — a plataforma deve estar operacional antes da campanha. História eleitoral é a base; o ciclo 2027 é o objetivo.
 
 ## 1. Objetivo do MVP
 
-Entregar uma primeira versão pública **confiável** que permita consultar, explorar e compreender a história eleitoral de Angola, usando dados estruturados, documentos e dashboards — com Research Desk aberto (sem cadastro) e administração funcional.
+Entregar uma primeira versão pública **confiável**: plataforma de acompanhamento do ciclo eleitoral 2027 + base de história eleitoral, com dados estruturados, documentos e dashboards — Research Desk aberto (sem cadastro) e administração funcional.
 
 > **v1.2:** a especificação foi expandida para uma enciclopédia histórica com inteligência territorial (biografias, história política, painéis por território, dois rankings: mais votado vs. mais mencionado). O MVP mantém o núcleo confiável; a profundidade enciclopédica entra por fases — o modelo de dados já prevê `Person`, `HistoricalEvent`, `Mandate`, `PublicMention`, `TerritoryVersion` para não bloquear evolução.
 
@@ -32,7 +33,21 @@ Entregar uma primeira versão pública **confiável** que permita consultar, exp
 | 6 — Administração | Não iniciado |
 | 7 — Homologação | Não iniciado |
 
-## 4. Decisão arquitetural do MVP
+## 4. Prioridades do ciclo 2027 (ELECTION_2027_SPEC §7)
+
+| Prioridade | Entrega |
+|---|---|
+| P0 | Estrutura do ciclo eleitoral 2027 e fontes |
+| P0 | Cadastro de partidos e candidatos |
+| P0 | Biografias e histórico político |
+| P0 | Geografia eleitoral e painéis |
+| P1 | Notícias, acontecimentos e declarações |
+| P1 | Programas e comparação documental |
+| P1 | Research Desk com IA |
+| P2 | Resultados em tempo real (se fontes oficiais) |
+| P2 | Relatório histórico pós-eleitoral |
+
+## 5. Decisão arquitetural do MVP
 
 O AEI nasce com **limites claros entre módulos, contratos de integração e processamento assíncrono**. Porém:
 
@@ -44,6 +59,6 @@ O AEI nasce com **limites claros entre módulos, contratos de integração e pro
 
 Isto não diminui o objetivo distribuído/paralelo/resiliente (ADR 0002): implementa-se e mede-se cada mecanismo quando necessário, em vez de adicionar complexidade sem benefício demonstrado.
 
-## 5. Próximo passo
+## 6. Próximo passo
 
 **Entrega 1 — Fundação e inventário**: inspeção completa do repositório (o que já existe do InfraControl é matéria-prima, não produto), depois scaffolding do monorepo conforme a especificação.

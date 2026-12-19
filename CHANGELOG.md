@@ -13,7 +13,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/).
 - `docs/product/PRODUCT_MASTER.md` — documento mestre do produto (Fase 1): visão, 9 módulos, páginas, fluxos, modelo conceitual, regras de neutralidade, roadmap de 8 fases e ciclo de trabalho.
 - `docs/product/PRODUCT_VISION.md` — visão do produto: plataforma pública de inteligência eleitoral, dois ambientes de acesso (público sem login + admin), política de acesso.
 - `docs/product/FUNCTIONAL_SPECIFICATION.md` — especificação funcional **v1.2**: enciclopédia histórica/política/de Angola com inteligência territorial; seções 5A–5D (território, rankings votado/mencionado, perfis de pessoas/partidos, conectividade, Memória Política); entidades Person/HistoricalEvent/PublicMention.
-- `docs/product/MVP_SCOPE.md` — plano de 7 entregas do MVP e decisão de adiar infraestrutura distribuída.
+- `docs/product/ELECTION_2027_SPEC.md` — especificação do módulo Eleições 2027: 4 etapas do ciclo, entidades de dados, páginas, estados de candidatura, regras editoriais, prioridades P0/P1/P2.
+- `docs/product/MVP_SCOPE.md` — plano de 7 entregas do MVP, prioridades do ciclo 2027 e decisão de adiar infraestrutura distribuída.
 - `README.md` — identidade do projeto, problema, arquitetura proposta, stack, módulos, casos de uso, diagramas de fluxo (Mermaid), roadmap.
 - `PROJECT_STATUS.md` — registo do estado real por área, com regra de "só conta o que foi testado".
 - `docs/architecture/OVERVIEW.md` — visão de arquitetura (proposta).
