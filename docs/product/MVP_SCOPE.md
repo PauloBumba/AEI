@@ -1,10 +1,12 @@
 # AEI — Escopo do MVP e Plano de Entregas
 
-> Complemento de `FUNCTIONAL_SPECIFICATION.md` (v1.1). Decisão de produto: **portal histórico primeiro; monitoramento de redes e predição ficam pós-MVP.**
+> Complemento de `FUNCTIONAL_SPECIFICATION.md` (v1.2). Decisão de produto: **portal histórico primeiro; monitoramento de redes e predição ficam pós-MVP.**
 
 ## 1. Objetivo do MVP
 
 Entregar uma primeira versão pública **confiável** que permita consultar, explorar e compreender a história eleitoral de Angola, usando dados estruturados, documentos e dashboards — com Research Desk aberto (sem cadastro) e administração funcional.
+
+> **v1.2:** a especificação foi expandida para uma enciclopédia histórica com inteligência territorial (biografias, história política, painéis por território, dois rankings: mais votado vs. mais mencionado). O MVP mantém o núcleo confiável; a profundidade enciclopédica entra por fases — o modelo de dados já prevê `Person`, `HistoricalEvent`, `Mandate`, `PublicMention`, `TerritoryVersion` para não bloquear evolução.
 
 ## 2. Plano de entregas (7 entregas verificáveis)
 

@@ -1,16 +1,26 @@
 # AEI — Documento Mestre do Produto
 
 > **Referência central** para todas as decisões do projeto. Consolida visão, módulos, páginas, modelo conceitual, regras e roadmap.
-> Especificação detalhada: [FUNCTIONAL_SPECIFICATION.md](FUNCTIONAL_SPECIFICATION.md) (v1.1).
+> Especificação detalhada: [FUNCTIONAL_SPECIFICATION.md](FUNCTIONAL_SPECIFICATION.md) (v1.2).
 > Estado: Fase 1 — definição do produto. Última atualização: 2026-12-19.
 
 ## 1. Visão e objetivos
 
-O **AEI — Angola Election Intelligence** é uma plataforma pública de informação, inteligência eleitoral, pesquisa e visualização de dados sobre Angola.
+O **AEI — Angola Election Intelligence** é uma **enciclopédia histórica, política e eleitoral de Angola**, com inteligência territorial e memória pública — não apenas um portal de resultados.
 
-Objetivo: reunir num só lugar, de forma **verificável e rastreável**, a história eleitoral angolana — eleições, resultados, partidos, candidatos, documentos, acontecimentos, indicadores — e permitir investigação assistida por IA.
+Três dimensões (v1.2):
+
+1. **Conhecer** — história de Angola, pessoas, partidos, instituições, acontecimentos.
+2. **Investigar** — eleições, resultados, territórios, documentos, relações históricas.
+3. **Compreender** — dados, painéis e IA para pesquisar e comparar com fontes verificáveis.
+
+Qualquer pessoa — mesmo sem conhecimento político — deve conseguir entrar e aprender. Toda informação biográfica/histórica exige fonte, data, contexto e verificação; **o AEI nunca escreve biografias inventadas por IA**.
 
 **O que o AEI não é:** um chatbot, um portal de resultados isolado, ou uma máquina de previsões. É uma infraestrutura de conhecimento eleitoral.
+
+## 1.1 As oito áreas do portal
+
+História de Angola · Pessoas e lideranças · Partidos políticos · Eleições e resultados · Geografia política · Acontecimentos e memória · Dados e inteligência · AI Research Desk.
 
 ## 2. Público e funcionalidades
 
@@ -24,17 +34,17 @@ Objetivo: reunir num só lugar, de forma **verificável e rastreável**, a hist�
 
 Papéis por **permissões configuráveis**, verificadas no backend — nunca só escondidas no frontend.
 
-## 3. Os nove módulos do AEI
+## 3. Os módulos do AEI
 
 | Módulo | Responsabilidade |
 |---|---|
-| **História** | História política e eleitoral de Angola (contexto, cronologia) |
-| **Pessoas** | Biografias, lideranças e trajetórias (só com fontes) |
-| **Partidos** | História, dirigentes e participação política |
+| **História** | História política e eleitoral de Angola (contexto, cronologia, capítulos por eleição) |
+| **Pessoas** | Biografias, lideranças, trajetórias, cargos e legado documentado (só com fontes) |
+| **Partidos** | História, dirigentes, programas, participação eleitoral |
 | **Eleições** | Eleições, candidatos, resultados |
-| **Geografia** | Províncias, municípios, comunas e localidades — com vigência histórica |
-| **Memória** | Acontecimentos, arquivos e documentos |
-| **Indicadores** | Dashboards e análises territoriais |
+| **Geografia** | Províncias, municípios, comunas e localidades — vigência histórica, PostGIS; base da inteligência territorial |
+| **Memória** | Acontecimentos, arquivos, documentos, discursos, "Memória Política e Institucional" |
+| **Indicadores** | Dashboards, comparações e análise territorial; **dois rankings independentes**: mais votado (oficial) vs. mais mencionado (atenção pública) |
 | **Research Desk** | IA para pesquisa e investigação (público, com limites) |
 | **Administração** | Gestão, validação e publicação |
 
@@ -91,11 +101,16 @@ Governança: AdminUser, Role, Permission, AuditLog, PublicationStatus, Validatio
 ## 7. Regras de neutralidade e confiabilidade
 
 1. **Separação de evidências**: resultado oficial ≠ pesquisa representativa ≠ pesquisa voluntária ≠ observação social ≠ análise de IA. Nunca misturar.
-2. **Nenhum número inventado**: indicadores sem dados mostram "em preparação"; resultados exigem fonte + validação.
-3. **IA com citações**: toda resposta do Research Desk referencia documentos/dados usados; declara quando não há evidência.
-4. **Neutralidade**: a plataforma não promove partidos; descreve factos documentados.
-5. **Biografias só com fonte**: nada de informação pessoal inventada.
-6. **Privacidade**: sem login público → sem dados pessoais de visitantes; Research Desk usa sessão anónima + rate limiting.
+2. **Dois rankings independentes**: "mais votado" (dados oficiais) e "mais mencionado" (atenção pública) nunca se combinam; menção não é voto nem intenção.
+3. **Localização só com evidência**: menção sem prova territorial fica "localização desconhecida" — nunca inferida.
+4. **Nenhum número inventado**: indicadores sem dados mostram "em preparação"; resultados exigem fonte + validação.
+5. **Ausência de dados ≠ zero**: distinguir "sem dados" de "zero votos".
+6. **Geografia histórica**: divisões administrativas têm vigência; resultado de 2008 não se associa a limites atuais sem correspondência documentada.
+7. **IA com citações**: toda resposta do Research Desk referencia documentos/dados usados; declara quando não há evidência.
+8. **Neutralidade**: a plataforma não promove partidos; descreve factos documentados.
+9. **Biografias só com fonte**: cada informação biográfica/histórica tem fonte, data, contexto e verificação — nada de texto inventado por IA.
+10. **Legado sem selo**: legado é coleção de factos e interpretações identificadas, não aprovação do AEI.
+11. **Privacidade**: sem login público → sem dados pessoais de visitantes; Research Desk usa sessão anónima + rate limiting.
 
 ## 8. Roadmap (8 fases de desenvolvimento)
 

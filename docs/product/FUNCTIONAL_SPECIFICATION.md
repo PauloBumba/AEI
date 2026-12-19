@@ -1,8 +1,8 @@
 # AEI — Especificação Funcional do Produto e Escopo do MVP
 
-**Versão:** 1.1
+**Versão:** 1.2
 **Estado:** Especificação funcional ajustada — aprovada como referência
-**Produto:** Plataforma pública de inteligência eleitoral de Angola
+**Produto:** Plataforma pública de inteligência eleitoral, história e memória política de Angola
 
 ---
 
@@ -15,6 +15,29 @@ Seu objetivo é reunir informações eleitorais históricas, resultados, partido
 O AEI será uma plataforma aberta. O visitante poderá consultar as informações e utilizar o Research Desk sem precisar criar uma conta.
 
 **A única área que exigirá autenticação será a Administração.**
+
+## 1.2 Dimensão do produto (v1.2)
+
+O AEI não é apenas um portal de resultados eleitorais. É uma **enciclopédia histórica, política e eleitoral de Angola**, com inteligência territorial e memória pública.
+
+Três dimensões:
+
+1. **Conhecer** — aprender a história de Angola, pessoas, partidos, instituições e acontecimentos.
+2. **Investigar** — explorar eleições, resultados, territórios, documentos e relações históricas.
+3. **Compreender** — dados, painéis e IA para pesquisar e comparar com fontes verificáveis.
+
+Mesmo quem não entende de política deve conseguir entrar e aprender. Toda informação biográfica ou histórica exige **fonte, data, contexto e estado de verificação** — o AEI nunca escreve biografias inventadas por IA.
+
+## 1.3 As oito áreas do portal (v1.2)
+
+1. **História de Angola** — história política, institucional e eleitoral.
+2. **Pessoas e lideranças** — biografias, trajetórias, cargos e legado documentado.
+3. **Partidos políticos** — história, organização, lideranças e participação eleitoral.
+4. **Eleições e resultados** — eleições, candidatos, votos e evolução histórica.
+5. **Geografia política** — províncias, municípios, comunas e realidade territorial.
+6. **Acontecimentos e memória** — cronologia, acontecimentos, documentos e arquivos históricos.
+7. **Dados e inteligência** — dashboards, indicadores, comparações e análise territorial.
+8. **AI Research Desk** — perguntas sobre história, pessoas, eleições, documentos e dados.
 
 ## 1.1 Princípios
 
@@ -363,6 +386,163 @@ Todos os dashboards deverão possuir filtros, informações de contexto, indica�
 
 Os dashboards não exigirão login.
 
+# 5A. Inteligência territorial (v1.2)
+
+## 5A.1 Navegação geográfica
+
+Hierarquia de exploração:
+
+```
+Nível 1 — Angola (visão nacional)
+Nível 2 — Província (21 províncias)
+Nível 3 — Município
+Nível 4 — Comuna / cidade / localidade (somente com dados geográficos confiáveis)
+```
+
+- Cidade e localidade são **entidades geográficas próprias**, não níveis administrativos equivalentes.
+- Cobertura: 21 províncias, com divisão administrativa **correspondente ao período dos dados**.
+- Preservar municípios/comunas/localidades mesmo sem dados eleitorais — a geografia existe independentemente dos resultados.
+
+## 5A.2 Painel territorial
+
+Cada território tem painel próprio com:
+
+- Resultados eleitorais por partido e candidato.
+- Comparação com eleições anteriores.
+- Municípios com resultados publicados.
+- Distribuição territorial dos votos.
+- **Candidatos mais mencionados nas fontes monitoradas** (pós-MVP).
+- Evolução das menções públicas ao longo do tempo (pós-MVP).
+
+## 5A.3 Dois rankings independentes — regra fundamental
+
+| Ranking | Base | Pergunta que responde |
+|---|---|---|
+| **Mais votado** | Resultados eleitorais oficiais/validados | "Quem recebeu mais votos nesta província/município?" |
+| **Mais mencionado** | Menções em fontes autorizadas (notícias, YouTube, páginas públicas) | "Quem teve mais atenção pública nesta região?" |
+
+**Nunca um ranking combinado** que misture os dois.
+
+Regras do "mais mencionado":
+- Ser o mais mencionado **não significa** ser o mais votado nem ter maior intenção de voto.
+- Localização só com **evidência própria** — uma menção não atribui a pessoa a Luanda/Benguela por inferência. Sem evidência → `localização desconhecida`.
+- Indicador de **atenção pública**, não de intenção de voto.
+
+## 5A.4 Filtros dos painéis
+
+Filtros partilhados e encadeados: província → município (atualiza automaticamente) → eleição/período → tipo de análise:
+
+- Resultados e candidatos mais votados
+- Candidatos mais mencionados
+- Desempenho dos partidos
+- Comparação histórica
+
+## 5A.5 Painéis específicos
+
+| Painel | Conteúdo |
+|---|---|
+| Nacional | Angola inteira, comparação entre províncias |
+| Provincial | Indicadores e resultados da província |
+| Municipal | Resultados e indicadores do município |
+| Comunal/local | Dados detalhados quando disponíveis |
+| Candidatos | Desempenho eleitoral + presença em fontes |
+| Partidos | Votos, evolução, distribuição territorial |
+| Histórico | Comparação entre eleições |
+| Atenção pública | Menções, assuntos, evolução de visibilidade |
+
+Todos partilham filtros de período, eleição, território, partido e candidato.
+
+## 5A.6 Regras anti-enviesamento (obrigatórias)
+
+1. **Não inventar resultados** — sem dados num município, mostrar "sem dados disponíveis".
+2. **Ausência de dados ≠ zero votos** — situações diferentes, exibir diferente.
+3. **Não misturar eleições** — cada resultado pertence a eleição, data e unidade territorial específicas.
+4. **Preservar geografia histórica** — limites mudam; registar divisão válida por período; nunca associar resultado de 2008 a divisão atual sem correspondência documentada.
+5. **Identificar a fonte** — todo indicador permite consultar a origem.
+6. **Mostrar cobertura** — quantos municípios têm dados e quantos não.
+7. **Não generalizar redes sociais** — menções não representam a população.
+8. **Não inferir localização** — desconhecida fica desconhecida.
+9. **Não comparar indicadores incompatíveis** — votos absolutos, percentuais, menções e engajamento são medidas diferentes.
+10. **Exibir metodologia e limitações** — o visitante sabe como cada indicador foi calculado.
+
+## 5A.7 Módulo técnico: Geografia e Inteligência Territorial
+
+- Cadastro hierárquico: províncias → municípios → comunas → cidades/localidades.
+- Histórico de divisões e alterações administrativas (`TerritoryVersion`).
+- Identificadores geográficos estáveis + PostGIS para limites e mapas.
+- Resultados associados ao território da época — não à divisão atual.
+- Menções associadas a território **somente quando localização verificável**.
+- Filtros geográficos reutilizáveis em todos os painéis.
+- Indicadores de qualidade e cobertura dos dados.
+
+# 5B. Perfis de pessoas e partidos (v1.2)
+
+## 5B.1 Perfil de candidato
+
+Cada candidato tem página própria — ficha biográfica e histórica:
+
+- **Identificação**: nome completo e público.
+- **Informações biográficas** (só documentadas): nascimento, formação, profissão, trajetória profissional e política, cargos públicos, mandatos.
+- **Trajetória eleitoral**: eleições, partido/coligação, resultados, distribuição territorial, comparação histórica.
+- **História e legado**: acontecimentos relacionados, iniciativas documentadas, controvérsias **atribuídas às respetivas fontes**, interpretações históricas identificadas por autor.
+- **Fontes e referências** em tudo.
+
+**Proibido:** biografia inventada por IA; informações pessoais sem fonte.
+
+## 5B.2 História política de Angola
+
+Linha do tempo histórica (não só eleições):
+
+- Independência e formação do Estado.
+- Contexto político e institucional; evolução do sistema político.
+- Constituição e mudanças institucionais.
+- História dos partidos e movimentos políticos.
+- Acontecimentos que influenciaram a política.
+- Processo de paz e transformação institucional.
+- Evolução do sistema eleitoral.
+- Eleições e resultados (1992, 2008, 2012, 2017, 2022 com capítulos próprios: contexto, acontecimentos, candidatos, partidos, resultados, consequências).
+- Participação política e cidadania.
+
+## 5B.3 Página de partido
+
+- Nome completo e sigla; fundação e contexto; fundadores (quando documentados).
+- Evolução histórica; ideologia **declarada pelo partido e por fontes identificadas**.
+- Lideranças ao longo do tempo; participação em eleições; resultados.
+- Representação institucional; programas e manifestos.
+- Documentos, discursos e acontecimentos associados.
+
+Objetivo: conhecer a trajetória do partido sem depender só de material produzido por ele.
+
+## 5B.4 Geografia política local
+
+Em cada território: história política local documentada, candidatos relacionados, resultados por eleição, partidos e participação, representantes e cargos públicos documentados, acontecimentos, documentos e fontes locais, indicadores de atenção pública (com metodologia e limitações).
+
+# 5C. Conectividade entre entidades (v1.2)
+
+As informações **não podem ficar isoladas**. Regras de navegação cruzada:
+
+- **De um candidato** deve ser possível chegar a: partido, eleições, resultados, territórios dos resultados, acontecimentos da trajetória, documentos/discursos.
+- **De uma eleição**: candidatos, partidos, territórios, documentos e acontecimentos do período.
+- **De um território**: história local, candidatos, partidos, representantes, acontecimentos, documentos.
+- **De um acontecimento**: entidades, pessoas, partidos e documentos relacionados.
+- Tudo converge para o **Research Desk** para investigação.
+
+# 5D. Memória Política e Institucional de Angola (v1.2)
+
+Camada de memória pública que reúne:
+
+- Biografias documentadas.
+- Arquivos históricos.
+- Discursos e entrevistas.
+- Programas políticos.
+- Documentos oficiais.
+- Fotografias históricas **com identificação de origem**.
+- Cronologias e registos de mandatos.
+- Acontecimentos relevantes.
+- Referências bibliográficas e fontes jornalísticas.
+
+**Regra:** o "legado" não é um selo de aprovação do AEI — é uma coleção de factos, iniciativas, decisões, documentos e interpretações identificadas, permitindo que o visitante compreenda diferentes perspetivas.
+
 # 6. Administração
 
 ## 6.1 Gestão eleitoral
@@ -497,6 +677,8 @@ Entregar uma primeira versão pública confiável para consulta da história ele
 
 Essas funcionalidades poderão ser avaliadas nas próximas fases.
 
+> **Nota v1.2:** a dimensão enciclopédica (biografias, história política, páginas de partido detalhadas, inteligência territorial completa) **expande o produto face à v1.1**. O MVP mantém o núcleo (portal + resultados + documentos + Research Desk + admin); a profundidade enciclopédica e os painéis territoriais avançados entram por fases — ver `MVP_SCOPE.md`. O modelo de dados já deve prever essas entidades para não bloquear evolução.
+
 # 8. Modelo de dados funcional
 
 Entidades de referência:
@@ -507,9 +689,13 @@ Entidades de referência:
 - ElectionRound
 - Party
 - Candidate
+- Person (pessoa pública — candidato, líder, figura histórica)
 - Candidacy
+- Mandate / PublicOffice (cargos e mandatos)
 - ElectionResult
 - ResultTerritory
+- HistoricalEvent (acontecimentos com data, categoria, entidades relacionadas)
+- BiographySection / TimelineEntry (secções biográficas e cronologias, cada uma com fonte e verificação)
 
 **Geográfico**
 - Country
@@ -540,6 +726,12 @@ Entidades de referência:
 - ResearchAnswer
 - ResearchCitation
 - AnonymousUsageRecord
+
+**Menções/atenção pública** (pós-MVP)
+- PublicMention (menção a entidade em fonte autorizada)
+- MentionSource (notícia, YouTube, página pública)
+- MentionTerritoryLink (associação a território **somente com evidência**)
+- TopicAssociation (assuntos associados)
 
 **Governança**
 - AdminUser

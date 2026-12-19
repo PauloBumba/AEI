@@ -6,9 +6,9 @@
 
 ## O que é o AEI
 
-O **AEI — Angola Election Intelligence** é uma plataforma pública de informação, inteligência eleitoral, pesquisa e visualização de dados sobre Angola.
+O **AEI — Angola Election Intelligence** é uma **enciclopédia histórica, política e eleitoral de Angola**, com inteligência territorial e memória pública — plataforma de informação, pesquisa e visualização de dados.
 
-Reúne: histórico eleitoral, resultados, partidos, candidatos, documentos, acontecimentos políticos, indicadores e pesquisa assistida por IA.
+Reúne: história política e eleitoral, biografias e trajetórias documentadas, partidos, eleições e resultados, geografia política com vigência histórica, acontecimentos e memória institucional, indicadores, inteligência territorial e pesquisa assistida por IA.
 
 **Dois ambientes de acesso:**
 
