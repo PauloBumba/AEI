@@ -10,7 +10,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/).
 - `docs/adr/0002-arquitetura-distribuida.md` — ADR aceite: arquitetura distribuída/paralela/resilente em 8 domínios, com princípio "cada componente distribuído justifica-se por problema real".
 - `docs/adr/0003` a `0009` — ADRs propostos/adiados: fontes de dados, modelo de dados (PostgreSQL+PostGIS+pgvector), IA distribuída, resiliência/degradação, privacidade/editorial, Kubernetes (adiado), modelo preditivo.
 - `docs/architecture/DOMAIN_AND_DATA.md` — conceitos de domínio, rascunho do modelo PostgreSQL, contratos de eventos Kafka e abordagem do modelo preditivo.
-- `README.md` — identidade do projeto, problema, arquitetura proposta, stack, módulos, roadmap.
+- `README.md` — identidade do projeto, problema, arquitetura proposta, stack, módulos, casos de uso, diagramas de fluxo (Mermaid), roadmap.
 - `PROJECT_STATUS.md` — registo do estado real por área, com regra de "só conta o que foi testado".
 - `docs/architecture/OVERVIEW.md` — visão de arquitetura (proposta).
 - `docs/adr/` — estrutura de decisões de arquitetura.

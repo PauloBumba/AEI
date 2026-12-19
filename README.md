@@ -75,6 +75,109 @@ AEI/
 - **Modelo preditivo** — agregação de sinais → estimativa de resultados por partido/província com intervalo de confiança; calibrado com resultados oficiais e metodologia publicada.
 - **API e frontend** — dashboards, mapas regionais, séries temporais, relatórios exportáveis.
 
+## Casos de uso
+
+| Ator | Caso de uso | Descrição |
+|---|---|---|
+| **Cidadão** | Consultar previsão atual | Ver estimativa de resultados por partido/província, com data, incerteza e fontes |
+| **Cidadão** | Explorar narrativas | Ver os temas dominantes e como evoluem ao longo do tempo |
+| **Jornalista** | Aprofundar uma região | Filtrar previsões e sinais por província/município e período |
+| **Jornalista** | Obter relatório/export | Gerar resumo exportável com metodologia e fontes para citar |
+| **Investigador/Académico** | Aceder dados via API | Consultar agregados e sinais programaticamente |
+| **Admin** | Gerir fontes e coletores | Ativar/pausar conectores, ver estado e erros |
+| **Admin** | Gerir modelos de IA | Publicar nova `model_version`, agendar reprocessamento |
+| **Admin** | Rever previsões | Aprovar/publicar previsões (human-in-the-loop) |
+| **Sistema** | Reprocessar conteúdo | Quando um novo modelo é publicado, re-enfileirar conteúdos em lote |
+| **Sistema** | Alertar anomalias | Detectar picos de menções, possível evento noticioso ou ataque de bots |
+
+## Diagramas de fluxo
+
+### Pipeline de dados (visão macro)
+
+```mermaid
+flowchart LR
+    subgraph Fontes
+        FB[Facebook]
+        X[X/Twitter]
+        TT[TikTok]
+        NW[Notícias/Web]
+        YT[YouTube]
+    end
+
+    subgraph Ingestão
+        C1[Coletor FB]
+        C2[Coletor X]
+        C3[Coletor TT]
+        C4[Coletor News]
+    end
+
+    K1[(Kafka<br/>aei.content.raw)]
+    W1[Worker<br/>limpeza+anonimização]
+    PG[(PostgreSQL<br/>contents)]
+    K2[(Kafka<br/>aei.content.enriched)]
+    W2[Worker IA<br/>sentimento/tópicos/entidades]
+    W3[Worker<br/>agregação]
+    K3[(Kafka<br/>aei.signals)]
+    PR[Modelo<br/>preditivo]
+    PRD[(PostgreSQL<br/>predictions)]
+    API[API .NET]
+    UI[React Dashboard]
+
+    FB --> C1
+    X --> C2
+    TT --> C3
+    NW --> C4
+    YT --> C4
+    C1 & C2 & C3 & C4 --> K1
+    K1 --> W1 --> PG
+    W1 --> K2
+    K2 --> W2 --> K3
+    K3 --> W3
+    W3 --> PR --> PRD
+    PRD --> API --> UI
+```
+
+### Fluxo de uma publicação (sequência)
+
+```mermaid
+sequenceDiagram
+    participant F as Fonte (ex.: Facebook)
+    participant C as Coletor
+    participant K as Kafka
+    participant W1 as Worker Ingestão
+    participant DB as PostgreSQL
+    participant W2 as Worker IA
+    participant AG as Agregador
+    participant PR as Modelo Preditivo
+
+    F->>C: publicação pública
+    C->>K: evento aei.content.raw
+    K->>W1: consome
+    W1->>W1: limpeza, dedup, anonimização
+    W1->>DB: processed_content
+    W1->>K: evento aei.content.enriched
+    K->>W2: consome
+    W2->>W2: sentimento, tópicos, entidades (model_version)
+    W2->>DB: signal
+    Note over AG: job periódico (ex.: diário)
+    AG->>DB: lê signals → aggregates
+    AG->>PR: aggregates do período
+    PR->>DB: nova prediction (append-only, com IC)
+```
+
+### Ciclo de vida de uma previsão
+
+```mermaid
+stateDiagram-v2
+    [*] --> Agregando: período em curso
+    Agregando --> EmRevisao: dados suficientes
+    EmRevisao --> Publicada: aprovada por humano
+    EmRevisao --> Agregando: dados insuficientes
+    Publicada --> Arquivada: novo ciclo/superada
+    Publicada --> Avaliada: resultados oficiais disponíveis
+    Avaliada --> [*]: erro registado p/ calibração
+```
+
 ## Como executar o ambiente
 
 > **Ainda não existe.** O ambiente Docker/Compose será definido quando a arquitetura for aprovada. Os comandos de validação do código-base do InfraControl (que não é o AEI) estão documentados em [AEI.md](AEI.md).
