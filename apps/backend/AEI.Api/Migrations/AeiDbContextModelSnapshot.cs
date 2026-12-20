@@ -53,6 +53,31 @@ namespace AEI.Api.Migrations
                     b.ToTable("AdminUsers");
                 });
 
+            modelBuilder.Entity("AEI.Api.Domain.AnonymousUsageRecord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("SessionId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SessionId");
+
+                    b.ToTable("AnonymousUsageRecords");
+                });
+
             modelBuilder.Entity("AEI.Api.Domain.AttentionMetric", b =>
                 {
                     b.Property<int>("Id")
@@ -195,6 +220,43 @@ namespace AEI.Api.Migrations
                     b.ToTable("BiographySections");
                 });
 
+            modelBuilder.Entity("AEI.Api.Domain.Candidacy", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("CoalitionId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ElectionId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PartyId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PersonId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CoalitionId");
+
+                    b.HasIndex("ElectionId");
+
+                    b.HasIndex("PartyId");
+
+                    b.HasIndex("PersonId");
+
+                    b.ToTable("Candidacies");
+                });
+
             modelBuilder.Entity("AEI.Api.Domain.Candidate", b =>
                 {
                     b.Property<int>("Id")
@@ -250,6 +312,29 @@ namespace AEI.Api.Migrations
                     b.HasIndex("ElectionId");
 
                     b.ToTable("Coalitions");
+                });
+
+            modelBuilder.Entity("AEI.Api.Domain.CoalitionMember", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CoalitionId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PartyId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CoalitionId");
+
+                    b.HasIndex("PartyId");
+
+                    b.ToTable("CoalitionMembers");
                 });
 
             modelBuilder.Entity("AEI.Api.Domain.CollectionRun", b =>
@@ -393,6 +478,29 @@ namespace AEI.Api.Migrations
                     b.ToTable("Documents");
                 });
 
+            modelBuilder.Entity("AEI.Api.Domain.DocumentSource", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DocumentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SourceId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocumentId");
+
+                    b.HasIndex("SourceId");
+
+                    b.ToTable("DocumentSources");
+                });
+
             modelBuilder.Entity("AEI.Api.Domain.DocumentVersion", b =>
                 {
                     b.Property<int>("Id")
@@ -452,6 +560,56 @@ namespace AEI.Api.Migrations
                     b.ToTable("Elections");
                 });
 
+            modelBuilder.Entity("AEI.Api.Domain.ElectionCycle", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("EndYear")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("StartYear")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ElectionCycles");
+                });
+
+            modelBuilder.Entity("AEI.Api.Domain.ElectionRound", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("Date")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ElectionId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SourceReference")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ElectionId");
+
+                    b.ToTable("ElectionRounds");
+                });
+
             modelBuilder.Entity("AEI.Api.Domain.ElectionTimelineEntry", b =>
                 {
                     b.Property<int>("Id")
@@ -481,6 +639,35 @@ namespace AEI.Api.Migrations
                     b.HasIndex("ElectionId");
 
                     b.ToTable("ElectionTimelineEntries");
+                });
+
+            modelBuilder.Entity("AEI.Api.Domain.EventEntityLink", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("EntityReference")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("EventId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Role")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId");
+
+                    b.ToTable("EventEntityLinks");
                 });
 
             modelBuilder.Entity("AEI.Api.Domain.Extraction", b =>
@@ -605,6 +792,39 @@ namespace AEI.Api.Migrations
                     b.HasIndex("PersonId");
 
                     b.ToTable("Mandates");
+                });
+
+            modelBuilder.Entity("AEI.Api.Domain.MentionTerritoryLink", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<double?>("Confidence")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("EntityReference")
+                        .HasColumnType("text");
+
+                    b.Property<string>("EntityType")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Evidence")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ProvinceCode")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("PublicationId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PublicationId");
+
+                    b.ToTable("MentionTerritoryLinks");
                 });
 
             modelBuilder.Entity("AEI.Api.Domain.MonitorTarget", b =>
@@ -743,6 +963,38 @@ namespace AEI.Api.Migrations
                     b.ToTable("Parties");
                 });
 
+            modelBuilder.Entity("AEI.Api.Domain.PartyHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("Date")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("PartyId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SourceReference")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PartyId");
+
+                    b.ToTable("PartyHistories");
+                });
+
             modelBuilder.Entity("AEI.Api.Domain.PartyMembership", b =>
                 {
                     b.Property<int>("Id")
@@ -775,6 +1027,28 @@ namespace AEI.Api.Migrations
                     b.ToTable("PartyMemberships");
                 });
 
+            modelBuilder.Entity("AEI.Api.Domain.Permission", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("RoleId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("Permissions");
+                });
+
             modelBuilder.Entity("AEI.Api.Domain.Person", b =>
                 {
                     b.Property<int>("Id")
@@ -799,6 +1073,66 @@ namespace AEI.Api.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("People");
+                });
+
+            modelBuilder.Entity("AEI.Api.Domain.PoliticalEvent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SourceReference")
+                        .HasColumnType("text");
+
+                    b.Property<string>("TerritoryCode")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PoliticalEvents");
+                });
+
+            modelBuilder.Entity("AEI.Api.Domain.PoliticalPosition", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("DeclaredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("PersonId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Position")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SourceReference")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Statement")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PersonId");
+
+                    b.ToTable("PoliticalPositions");
                 });
 
             modelBuilder.Entity("AEI.Api.Domain.PollingSurvey", b =>
@@ -994,6 +1328,29 @@ namespace AEI.Api.Migrations
                     b.ToTable("Proposals");
                 });
 
+            modelBuilder.Entity("AEI.Api.Domain.ProposalClaim", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ProposalId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SourceClaimId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProposalId");
+
+                    b.HasIndex("SourceClaimId");
+
+                    b.ToTable("ProposalClaims");
+                });
+
             modelBuilder.Entity("AEI.Api.Domain.Province", b =>
                 {
                     b.Property<int>("Id")
@@ -1016,6 +1373,44 @@ namespace AEI.Api.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Provinces");
+                });
+
+            modelBuilder.Entity("AEI.Api.Domain.PublicStatement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("CandidateId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("Date")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("PersonId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("SourceId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SourceReference")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Statement")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateId");
+
+                    b.HasIndex("PersonId");
+
+                    b.HasIndex("SourceId");
+
+                    b.ToTable("PublicStatements");
                 });
 
             modelBuilder.Entity("AEI.Api.Domain.PublicationEntityLink", b =>
@@ -1048,6 +1443,36 @@ namespace AEI.Api.Migrations
                     b.HasIndex("PublicationId");
 
                     b.ToTable("PublicationEntityLinks");
+                });
+
+            modelBuilder.Entity("AEI.Api.Domain.PublicationStatusRecord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ChangedBy")
+                        .HasColumnType("text");
+
+                    b.Property<int>("EntityId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PublicationStatusRecords");
                 });
 
             modelBuilder.Entity("AEI.Api.Domain.ResearchAnswer", b =>
@@ -1148,6 +1573,27 @@ namespace AEI.Api.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("ResearchSessions");
+                });
+
+            modelBuilder.Entity("AEI.Api.Domain.Role", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Roles");
                 });
 
             modelBuilder.Entity("AEI.Api.Domain.SocialPlatform", b =>
@@ -1256,6 +1702,34 @@ namespace AEI.Api.Migrations
                     b.ToTable("SocialPublications");
                 });
 
+            modelBuilder.Entity("AEI.Api.Domain.SourceAccessPolicy", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Policy")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("SourceId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TermsNote")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SourceId");
+
+                    b.ToTable("SourceAccessPolicies");
+                });
+
             modelBuilder.Entity("AEI.Api.Domain.SourceClaim", b =>
                 {
                     b.Property<int>("Id")
@@ -1295,6 +1769,67 @@ namespace AEI.Api.Migrations
                     b.HasIndex("SourceId");
 
                     b.ToTable("SourceClaims");
+                });
+
+            modelBuilder.Entity("AEI.Api.Domain.SourceCollection", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Error")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ItemsCollected")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SourceId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SourceId");
+
+                    b.ToTable("SourceCollections");
+                });
+
+            modelBuilder.Entity("AEI.Api.Domain.SourceUpdateHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ChangeType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text");
+
+                    b.Property<int>("SourceId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SourceId");
+
+                    b.ToTable("SourceUpdateHistories");
                 });
 
             modelBuilder.Entity("AEI.Api.Domain.TerritorialMapping", b =>
@@ -1391,6 +1926,15 @@ namespace AEI.Api.Migrations
                     b.ToTable("ValidationRecords");
                 });
 
+            modelBuilder.Entity("AEI.Api.Domain.AnonymousUsageRecord", b =>
+                {
+                    b.HasOne("AEI.Api.Domain.ResearchSession", "Session")
+                        .WithMany()
+                        .HasForeignKey("SessionId");
+
+                    b.Navigation("Session");
+                });
+
             modelBuilder.Entity("AEI.Api.Domain.BacktestResult", b =>
                 {
                     b.HasOne("AEI.Api.Domain.Election", "Election")
@@ -1415,6 +1959,37 @@ namespace AEI.Api.Migrations
                         .HasForeignKey("PersonId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Person");
+                });
+
+            modelBuilder.Entity("AEI.Api.Domain.Candidacy", b =>
+                {
+                    b.HasOne("AEI.Api.Domain.Coalition", "Coalition")
+                        .WithMany()
+                        .HasForeignKey("CoalitionId");
+
+                    b.HasOne("AEI.Api.Domain.Election", "Election")
+                        .WithMany()
+                        .HasForeignKey("ElectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AEI.Api.Domain.Party", "Party")
+                        .WithMany()
+                        .HasForeignKey("PartyId");
+
+                    b.HasOne("AEI.Api.Domain.Person", "Person")
+                        .WithMany()
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Coalition");
+
+                    b.Navigation("Election");
+
+                    b.Navigation("Party");
 
                     b.Navigation("Person");
                 });
@@ -1447,6 +2022,25 @@ namespace AEI.Api.Migrations
                         .HasForeignKey("ElectionId");
 
                     b.Navigation("Election");
+                });
+
+            modelBuilder.Entity("AEI.Api.Domain.CoalitionMember", b =>
+                {
+                    b.HasOne("AEI.Api.Domain.Coalition", "Coalition")
+                        .WithMany()
+                        .HasForeignKey("CoalitionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AEI.Api.Domain.Party", "Party")
+                        .WithMany()
+                        .HasForeignKey("PartyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Coalition");
+
+                    b.Navigation("Party");
                 });
 
             modelBuilder.Entity("AEI.Api.Domain.CollectionRun", b =>
@@ -1486,6 +2080,25 @@ namespace AEI.Api.Migrations
                     b.Navigation("Source");
                 });
 
+            modelBuilder.Entity("AEI.Api.Domain.DocumentSource", b =>
+                {
+                    b.HasOne("AEI.Api.Domain.Document", "Document")
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AEI.Api.Domain.DataSource", "Source")
+                        .WithMany()
+                        .HasForeignKey("SourceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Document");
+
+                    b.Navigation("Source");
+                });
+
             modelBuilder.Entity("AEI.Api.Domain.DocumentVersion", b =>
                 {
                     b.HasOne("AEI.Api.Domain.Document", "Document")
@@ -1497,6 +2110,17 @@ namespace AEI.Api.Migrations
                     b.Navigation("Document");
                 });
 
+            modelBuilder.Entity("AEI.Api.Domain.ElectionRound", b =>
+                {
+                    b.HasOne("AEI.Api.Domain.Election", "Election")
+                        .WithMany()
+                        .HasForeignKey("ElectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Election");
+                });
+
             modelBuilder.Entity("AEI.Api.Domain.ElectionTimelineEntry", b =>
                 {
                     b.HasOne("AEI.Api.Domain.Election", "Election")
@@ -1506,6 +2130,17 @@ namespace AEI.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Election");
+                });
+
+            modelBuilder.Entity("AEI.Api.Domain.EventEntityLink", b =>
+                {
+                    b.HasOne("AEI.Api.Domain.PoliticalEvent", "Event")
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Event");
                 });
 
             modelBuilder.Entity("AEI.Api.Domain.Extraction", b =>
@@ -1543,6 +2178,15 @@ namespace AEI.Api.Migrations
                     b.Navigation("Election");
 
                     b.Navigation("Person");
+                });
+
+            modelBuilder.Entity("AEI.Api.Domain.MentionTerritoryLink", b =>
+                {
+                    b.HasOne("AEI.Api.Domain.SocialPublication", "Publication")
+                        .WithMany()
+                        .HasForeignKey("PublicationId");
+
+                    b.Navigation("Publication");
                 });
 
             modelBuilder.Entity("AEI.Api.Domain.MonitorTarget", b =>
@@ -1591,6 +2235,17 @@ namespace AEI.Api.Migrations
                     b.Navigation("Province");
                 });
 
+            modelBuilder.Entity("AEI.Api.Domain.PartyHistory", b =>
+                {
+                    b.HasOne("AEI.Api.Domain.Party", "Party")
+                        .WithMany()
+                        .HasForeignKey("PartyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Party");
+                });
+
             modelBuilder.Entity("AEI.Api.Domain.PartyMembership", b =>
                 {
                     b.HasOne("AEI.Api.Domain.Party", "Party")
@@ -1606,6 +2261,28 @@ namespace AEI.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Party");
+
+                    b.Navigation("Person");
+                });
+
+            modelBuilder.Entity("AEI.Api.Domain.Permission", b =>
+                {
+                    b.HasOne("AEI.Api.Domain.Role", "Role")
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("AEI.Api.Domain.PoliticalPosition", b =>
+                {
+                    b.HasOne("AEI.Api.Domain.Person", "Person")
+                        .WithMany()
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Person");
                 });
@@ -1676,6 +2353,46 @@ namespace AEI.Api.Migrations
                     b.Navigation("Party");
                 });
 
+            modelBuilder.Entity("AEI.Api.Domain.ProposalClaim", b =>
+                {
+                    b.HasOne("AEI.Api.Domain.Proposal", "Proposal")
+                        .WithMany()
+                        .HasForeignKey("ProposalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AEI.Api.Domain.SourceClaim", "SourceClaim")
+                        .WithMany()
+                        .HasForeignKey("SourceClaimId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Proposal");
+
+                    b.Navigation("SourceClaim");
+                });
+
+            modelBuilder.Entity("AEI.Api.Domain.PublicStatement", b =>
+                {
+                    b.HasOne("AEI.Api.Domain.Candidate", "Candidate")
+                        .WithMany()
+                        .HasForeignKey("CandidateId");
+
+                    b.HasOne("AEI.Api.Domain.Person", "Person")
+                        .WithMany()
+                        .HasForeignKey("PersonId");
+
+                    b.HasOne("AEI.Api.Domain.DataSource", "Source")
+                        .WithMany()
+                        .HasForeignKey("SourceId");
+
+                    b.Navigation("Candidate");
+
+                    b.Navigation("Person");
+
+                    b.Navigation("Source");
+                });
+
             modelBuilder.Entity("AEI.Api.Domain.PublicationEntityLink", b =>
                 {
                     b.HasOne("AEI.Api.Domain.SocialPublication", "Publication")
@@ -1731,7 +2448,40 @@ namespace AEI.Api.Migrations
                     b.Navigation("Platform");
                 });
 
+            modelBuilder.Entity("AEI.Api.Domain.SourceAccessPolicy", b =>
+                {
+                    b.HasOne("AEI.Api.Domain.DataSource", "Source")
+                        .WithMany()
+                        .HasForeignKey("SourceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Source");
+                });
+
             modelBuilder.Entity("AEI.Api.Domain.SourceClaim", b =>
+                {
+                    b.HasOne("AEI.Api.Domain.DataSource", "Source")
+                        .WithMany()
+                        .HasForeignKey("SourceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Source");
+                });
+
+            modelBuilder.Entity("AEI.Api.Domain.SourceCollection", b =>
+                {
+                    b.HasOne("AEI.Api.Domain.DataSource", "Source")
+                        .WithMany()
+                        .HasForeignKey("SourceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Source");
+                });
+
+            modelBuilder.Entity("AEI.Api.Domain.SourceUpdateHistory", b =>
                 {
                     b.HasOne("AEI.Api.Domain.DataSource", "Source")
                         .WithMany()

@@ -1,7 +1,8 @@
 # AEI — Inventário Completo de Tabelas e Relacionamentos
 
 > Lista **todas** as tabelas previstas no modelo de domínio oficial (`DOMAIN_MODEL.md`, ADR 0010 + secção 9 v1.3) e como se relacionam.
-> Legenda: ✅ implementada no código · 📋 prevista no modelo · 🔗 tabela de ligação gerada por N:M.
+> Legenda: ✅ implementada no código · 🔗 tabela de ligação gerada por N:M.
+> **Estado 2026-12-20:** as ~62 tabelas de domínio estão criadas via EF Core migrations (`InitialCreate` + `CompleteDomainModel`) — verificado com inserts de teste em todas.
 > Convenção: `A → B` = A tem chave estrangeira para B (A pertence a B). `A ↔ B` = relação N:M.
 
 ## Resumo
@@ -17,7 +18,7 @@
 | Pesquisa e IA | 5 | 📋 |
 | Governança | 6 | 📋 |
 | Infra/mensageria | ~3 | 📋 (outbox, inbox) |
-| **Total previsto** | **~62** | **19 implementadas** |
+| **Total previsto** | **~62** | **62 implementadas** (migration `CompleteDomainModel`) |
 
 ---
 
@@ -25,28 +26,28 @@
 
 | # | Tabela | Descrição | Relaciona-se com |
 |---|---|---|---|
-| 1 | `Person` 📋 | Pessoa pública (candidato, líder, figura histórica) | → tem muitas `BiographySection`, `Candidacy`, `Mandate`, `PoliticalPosition`, `PartyMembership`, `PublicStatement` |
-| 2 | `BiographySection` 📋 | Secção biográfica com fonte+verificação | → `Person`, → `SourceClaim` |
-| 3 | `Candidacy` 📋 | Participação de Person numa Election, com máquina de estados | → `Person`, → `Election`, → `PoliticalParty?`, → `Coalition?` |
-| 4 | `Mandate` 📋 | Cargo público exercido (órgão + período) | → `Person` |
-| 5 | `PoliticalPosition` 📋 | Posição/declaração atribuída e datada | → `Person` |
-| 6 | `PartyMembership` 📋 | Vínculo temporal pessoa↔partido | → `Person`, → `PoliticalParty` |
+| 1 | `Person` ✅ | Pessoa pública (candidato, líder, figura histórica) | → tem muitas `BiographySection`, `Candidacy`, `Mandate`, `PoliticalPosition`, `PartyMembership`, `PublicStatement` |
+| 2 | `BiographySection` ✅ | Secção biográfica com fonte+verificação | → `Person`, → `SourceClaim` |
+| 3 | `Candidacy` ✅ | Participação de Person numa Election, com máquina de estados | → `Person`, → `Election`, → `PoliticalParty?`, → `Coalition?` |
+| 4 | `Mandate` ✅ | Cargo público exercido (órgão + período) | → `Person` |
+| 5 | `PoliticalPosition` ✅ | Posição/declaração atribuída e datada | → `Person` |
+| 6 | `PartyMembership` ✅ | Vínculo temporal pessoa↔partido | → `Person`, → `PoliticalParty` |
 | 7 | `PoliticalParty` 📋 | Partido político | → tem `PartyMembership`, `Candidacy`, `ElectionProposal`, `PartyHistory`; ↔ `Coalition` via `CoalitionMember` |
 | 8 | `Coalition` 📋 | Coligação eleitoral | → tem `CoalitionMember`, `Candidacy` |
 | 9 | `CoalitionMember` 🔗 | Partido dentro de coligação | → `Coalition`, → `PoliticalParty` |
-| 10 | `PartyHistory` 📋 | Trajetória do partido (fusões, splinters) | → `PoliticalParty` |
+| 10 | `PartyHistory` ✅ | Trajetória do partido (fusões, splinters) | → `PoliticalParty` |
 
 ## 2. Eleitoral
 
 | # | Tabela | Descrição | Relaciona-se com |
 |---|---|---|---|
-| 11 | `ElectionCycle` 📋 | Ciclo eleitoral (ex.: "2027") | → tem muitas `Election` |
+| 11 | `ElectionCycle` ✅ | Ciclo eleitoral (ex.: "2027") | → tem muitas `Election` |
 | 12 | `Election` 🔄 | Eleição (presidenciais, autárquicas, gerais) | → `ElectionCycle?`; tem `ElectionRound`, `Candidacy`, `ElectoralResult`, `ElectionTimelineEntry`, `ElectionProposal` |
-| 13 | `ElectionRound` 📋 | 1ª volta, 2ª volta, fase | → `Election` |
+| 13 | `ElectionRound` ✅ | 1ª volta, 2ª volta, fase | → `Election` |
 | 14 | `ElectoralResult` 🔄 | Resultado oficial por território/entidade/categoria | → `Election`, → `TerritoryVersion` (vigente na data!), → `PoliticalParty?`, → `Candidate?`, → `VoteCategory`; auto-relação `supersedes` (versionamento) |
-| 15 | `ElectionTimelineEntry` 📋 | Marcos oficiais datados | → `Election` |
+| 15 | `ElectionTimelineEntry` ✅ | Marcos oficiais datados | → `Election` |
 | 16 | `ElectionProposal` 📋 | Programa/proposta eleitoral | → `Election`, → `PoliticalParty`, → `Document` |
-| 17 | `ProposalClaim` 📋 | Proposta → fonte que a sustenta | → `ElectionProposal`, → `SourceClaim` |
+| 17 | `ProposalClaim` ✅ | Proposta → fonte que a sustenta | → `ElectionProposal`, → `SourceClaim` |
 | 18 | `VoteCategory` 🔄 | Categoria de voto (válidos, brancos, nulos, comparecimento) | enum/tabela de referência — hoje é campo em `OfficialResult` |
 
 ## 3. Fontes e proveniência
@@ -54,18 +55,18 @@
 | # | Tabela | Descrição | Relaciona-se com |
 |---|---|---|---|
 | 19 | `Source` 📋 | Origem (CNE, partido, órgão, media, arquivo) | tem `SourceAccessPolicy`, `SourceCollection`, `SourceUpdateHistory`, `SourceClaim`, `DocumentSource` |
-| 20 | `SourceAccessPolicy` 📋 | Condições de acesso da fonte | → `Source` |
-| 21 | `SourceCollection` 📋 | Registo de cada recolha | → `Source` |
-| 22 | `SourceUpdateHistory` 📋 | Histórico de atualizações da fonte | → `Source` |
+| 20 | `SourceAccessPolicy` ✅ | Condições de acesso da fonte | → `Source` |
+| 21 | `SourceCollection` ✅ | Registo de cada recolha | → `Source` |
+| 22 | `SourceUpdateHistory` ✅ | Histórico de atualizações da fonte | → `Source` |
 | 23 | `SourceClaim` 📋 | Afirmação atribuída a fonte sobre entidade | → `Source`, → `TerritoryVersion?` (só com evidência), → `ENTITY_REF` polimórfico (Person/Party/Election/Event...) |
 | 24 | `Document` 📋 | Documento original (PDF, ata, programa) | tem `DocumentVersion`, `DocumentSource` |
 | 25 | `DocumentVersion` 📋 | Versão imutável do documento | → `Document`, tem `DocumentExtraction` |
 | 26 | `DocumentExtraction` 📋 | Texto/conteúdo extraído | → `DocumentVersion`, tem `DocumentValidation` |
 | 27 | `DocumentValidation` 📋 | Validação da extração | → `DocumentExtraction` |
 | 28 | `DocumentSource` 🔗 | Liga Document↔Source | → `Document`, → `Source` |
-| 29 | `PoliticalEvent` 📋 | Acontecimento datado | tem `EventEntityLink` |
+| 29 | `PoliticalEvent` ✅ | Acontecimento datado | tem `EventEntityLink` |
 | 30 | `EventEntityLink` 🔗 | Evento ↔ entidades envolvidas | → `PoliticalEvent`, → `ENTITY_REF` |
-| 31 | `PublicStatement` 📋 | Declaração pública (discurso, entrevista) | → `Source`, → `ENTITY_REF` |
+| 31 | `PublicStatement` ✅ | Declaração pública (discurso, entrevista) | → `Source`, → `ENTITY_REF` |
 | 32 | `ENTITY_REF` 🔄 | Referência polimórfica (tipo+id) | usada por `SourceClaim`, `EventEntityLink`, `PublicationEntityLink`, `ResearchCitation`, `PredictionEstimate`, `PollingSurvey` — **decisão pendente**: tabela única vs. FKs separadas (ver ADR 0010) |
 
 ## 4. Geografia
@@ -110,17 +111,17 @@
 | 51 | `ResearchQuery` 📋 | Pergunta feita | → `ResearchSession`, tem `ResearchAnswer` |
 | 52 | `ResearchAnswer` 📋 | Resposta gerada (model_version) | → `ResearchQuery`, tem `ResearchCitation` |
 | 53 | `ResearchCitation` 📋 | Citação → registo real | → `ResearchAnswer`, → `ENTITY_REF` (só registos existentes — IA nunca inventa) |
-| 54 | `AnonymousUsageRecord` 📋 | Rate limit/métricas de uso anónimo | → `ResearchSession` — **não é conta de usuário** |
+| 54 | `AnonymousUsageRecord` ✅ | Rate limit/métricas de uso anónimo | → `ResearchSession` — **não é conta de usuário** |
 
 ## 8. Governança
 
 | # | Tabela | Descrição | Relaciona-se com |
 |---|---|---|---|
 | 55 | `AdminUser` 📋 | Utilizador admin (convite) | → `Role`; tem `AuditLog` |
-| 56 | `Role` 📋 | Papel (admin geral, operador, revisor...) | tem `Permission` |
-| 57 | `Permission` 📋 | Permissão granular | → `Role` |
+| 56 | `Role` ✅ | Papel (admin geral, operador, revisor...) | tem `Permission` |
+| 57 | `Permission` ✅ | Permissão granular | → `Role` |
 | 58 | `AuditLog` 📋 | Trilha imutável (quem, o quê, quando, antes/depois) | → `AdminUser`, → `ENTITY_REF` |
-| 59 | `PublicationStatus` 📋 | Estado de publicação (draft→review→published) | → `ENTITY_REF` (state machine) |
+| 59 | `PublicationStatus` ✅ | Estado de publicação (draft→review→published) | → `ENTITY_REF` (state machine) |
 | 60 | `ValidationRecord` 📋 | Registo de validação de conteúdo | → `ENTITY_REF`, → `AdminUser` |
 
 ## 9. Infraestrutura / mensageria

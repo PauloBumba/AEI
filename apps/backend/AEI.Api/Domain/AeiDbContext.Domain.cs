@@ -60,4 +60,25 @@ public partial class AeiDbContext
     // Mensageria
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
+
+    // Complemento do modelo completo
+    public DbSet<Candidacy> Candidacies => Set<Candidacy>();
+    public DbSet<PoliticalPosition> PoliticalPositions => Set<PoliticalPosition>();
+    public DbSet<CoalitionMember> CoalitionMembers => Set<CoalitionMember>();
+    public DbSet<PartyHistory> PartyHistories => Set<PartyHistory>();
+    public DbSet<ElectionCycle> ElectionCycles => Set<ElectionCycle>();
+    public DbSet<ElectionRound> ElectionRounds => Set<ElectionRound>();
+    public DbSet<ProposalClaim> ProposalClaims => Set<ProposalClaim>();
+    public DbSet<SourceAccessPolicy> SourceAccessPolicies => Set<SourceAccessPolicy>();
+    public DbSet<SourceCollection> SourceCollections => Set<SourceCollection>();
+    public DbSet<SourceUpdateHistory> SourceUpdateHistories => Set<SourceUpdateHistory>();
+    public DbSet<DocumentSource> DocumentSources => Set<DocumentSource>();
+    public DbSet<PoliticalEvent> PoliticalEvents => Set<PoliticalEvent>();
+    public DbSet<EventEntityLink> EventEntityLinks => Set<EventEntityLink>();
+    public DbSet<PublicStatement> PublicStatements => Set<PublicStatement>();
+    public DbSet<MentionTerritoryLink> MentionTerritoryLinks => Set<MentionTerritoryLink>();
+    public DbSet<AnonymousUsageRecord> AnonymousUsageRecords => Set<AnonymousUsageRecord>();
+    public DbSet<Role> Roles => Set<Role>();
+    public DbSet<Permission> Permissions => Set<Permission>();
+    public DbSet<PublicationStatusRecord> PublicationStatusRecords => Set<PublicationStatusRecord>();
 }

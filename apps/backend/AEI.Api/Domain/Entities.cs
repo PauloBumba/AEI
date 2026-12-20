@@ -485,3 +485,205 @@ public class InboxMessage
     public DateTime ReceivedAt { get; set; } = DateTime.UtcNow;
     public string? ProcessingStatus { get; set; }
 }
+
+// ===== Entidades restantes do modelo completo (TABLE_INVENTORY) =====
+
+// Candidatura formal: Person numa Election (distinto de Candidate = ficha de boletim)
+public class Candidacy
+{
+    public int Id { get; set; }
+    public Person Person { get; set; } = null!;
+    public int PersonId { get; set; }
+    public Election Election { get; set; } = null!;
+    public int ElectionId { get; set; }
+    public Party? Party { get; set; }
+    public int? PartyId { get; set; }
+    public Coalition? Coalition { get; set; }
+    public int? CoalitionId { get; set; }
+    public string Status { get; set; } = "registered";  // registered|approved|rejected|elected|withdrawn
+}
+
+public class PoliticalPosition
+{
+    public int Id { get; set; }
+    public Person Person { get; set; } = null!;
+    public int PersonId { get; set; }
+    public string Position { get; set; } = "";
+    public string? Statement { get; set; }
+    public DateTime? DeclaredAt { get; set; }
+    public string? SourceReference { get; set; }
+}
+
+public class CoalitionMember
+{
+    public int Id { get; set; }
+    public Coalition Coalition { get; set; } = null!;
+    public int CoalitionId { get; set; }
+    public Party Party { get; set; } = null!;
+    public int PartyId { get; set; }
+}
+
+public class PartyHistory
+{
+    public int Id { get; set; }
+    public Party Party { get; set; } = null!;
+    public int PartyId { get; set; }
+    public DateTime? Date { get; set; }
+    public string EventType { get; set; } = "";        // founded|fusion|split|rename|dissolved
+    public string Description { get; set; } = "";
+    public string? SourceReference { get; set; }
+}
+
+public class ElectionCycle
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";             // ex.: "Ciclo 2027"
+    public int StartYear { get; set; }
+    public int EndYear { get; set; }
+}
+
+public class ElectionRound
+{
+    public int Id { get; set; }
+    public Election Election { get; set; } = null!;
+    public int ElectionId { get; set; }
+    public int Number { get; set; }
+    public DateTime? Date { get; set; }
+    public string? SourceReference { get; set; }
+}
+
+public class ProposalClaim
+{
+    public int Id { get; set; }
+    public Proposal Proposal { get; set; } = null!;
+    public int ProposalId { get; set; }
+    public SourceClaim SourceClaim { get; set; } = null!;
+    public int SourceClaimId { get; set; }
+}
+
+// Fontes — metadados de acesso/coleta (Source = DataSource)
+public class SourceAccessPolicy
+{
+    public int Id { get; set; }
+    public DataSource Source { get; set; } = null!;
+    public int SourceId { get; set; }
+    public string Policy { get; set; } = "";           // public|requires_auth|restricted|prohibited
+    public string? TermsNote { get; set; }
+    public DateTime? ReviewedAt { get; set; }
+}
+
+public class SourceCollection
+{
+    public int Id { get; set; }
+    public DataSource Source { get; set; } = null!;
+    public int SourceId { get; set; }
+    public DateTime StartedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? FinishedAt { get; set; }
+    public int ItemsCollected { get; set; }
+    public string? Status { get; set; }
+    public string? Error { get; set; }
+}
+
+public class SourceUpdateHistory
+{
+    public int Id { get; set; }
+    public DataSource Source { get; set; } = null!;
+    public int SourceId { get; set; }
+    public DateTime At { get; set; } = DateTime.UtcNow;
+    public string ChangeType { get; set; } = "";       // added|updated|removed|policy_change
+    public string? Notes { get; set; }
+}
+
+public class DocumentSource
+{
+    public int Id { get; set; }
+    public Document Document { get; set; } = null!;
+    public int DocumentId { get; set; }
+    public DataSource Source { get; set; } = null!;
+    public int SourceId { get; set; }
+}
+
+// Acontecimentos e declarações
+public class PoliticalEvent
+{
+    public int Id { get; set; }
+    public DateTime Date { get; set; }
+    public string Title { get; set; } = "";
+    public string? Description { get; set; }
+    public string? TerritoryCode { get; set; }
+    public string? SourceReference { get; set; }
+}
+
+public class EventEntityLink
+{
+    public int Id { get; set; }
+    public PoliticalEvent Event { get; set; } = null!;
+    public int EventId { get; set; }
+    public string EntityType { get; set; } = "";
+    public string EntityReference { get; set; } = "";
+    public string? Role { get; set; }               // participant|speaker|subject|...
+}
+
+public class PublicStatement
+{
+    public int Id { get; set; }
+    public Person? Person { get; set; }
+    public int? PersonId { get; set; }
+    public Candidate? Candidate { get; set; }
+    public int? CandidateId { get; set; }
+    public DataSource? Source { get; set; }
+    public int? SourceId { get; set; }
+    public DateTime? Date { get; set; }
+    public string Statement { get; set; } = "";
+    public string? SourceReference { get; set; }
+}
+
+// Localização evidenciada de menção territorial
+public class MentionTerritoryLink
+{
+    public int Id { get; set; }
+    public SocialPublication? Publication { get; set; }
+    public int? PublicationId { get; set; }
+    public string? EntityType { get; set; }
+    public string? EntityReference { get; set; }
+    public string? ProvinceCode { get; set; }       // só com evidência — ver spec
+    public double? Confidence { get; set; }
+    public string? Evidence { get; set; }
+}
+
+// Investigação — uso anónimo (rate limit), não é conta
+public class AnonymousUsageRecord
+{
+    public int Id { get; set; }
+    public ResearchSession? Session { get; set; }
+    public int? SessionId { get; set; }
+    public string Action { get; set; } = "";         // query|export|...
+    public DateTime At { get; set; } = DateTime.UtcNow;
+}
+
+// Governança — papéis e permissões
+public class Role
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";           // viewer|editor|admin|operator|reviewer
+    public string Description { get; set; } = "";
+}
+
+public class Permission
+{
+    public int Id { get; set; }
+    public Role Role { get; set; } = null!;
+    public int RoleId { get; set; }
+    public string Name { get; set; } = "";           // results.write|sources.manage|...
+}
+
+// Estado de publicação de um registo (state machine draft→review→published)
+public class PublicationStatusRecord
+{
+    public int Id { get; set; }
+    public string EntityType { get; set; } = "";
+    public int EntityId { get; set; }
+    public string Status { get; set; } = "draft";    // draft|review|published|archived
+    public string? ChangedBy { get; set; }
+    public DateTime ChangedAt { get; set; } = DateTime.UtcNow;
+}
