@@ -1,6 +1,7 @@
 # AEI — Contratos Conceituais de API
 
-> Contratos **conceituais** (não é OpenAPI). Derivados de `FUNCTIONAL_SPECIFICATION.md` v1.2 + `ELECTION_2027_SPEC.md` + `DOMAIN_MODEL.md`. Servem para alinhar frontend/backend antes da implementação.
+> Contratos **conceituais** (não é OpenAPI). Derivados de `FUNCTIONAL_SPECIFICATION.md` v1.3 + `ELECTION_2027_SPEC.md` + `DOMAIN_MODEL.md`.
+> **Estado de implementação** (Entrega 2): endpoints marcados ✅ já existem na API; os restantes são planeados por entrega.
 
 ## 1. Convenções
 
@@ -9,6 +10,18 @@
 - Erros: `{ "error": { "code": "...", "message": "..." } }`.
 - Todo recurso público devolve `source`/`verification_status` quando factual.
 - IDs: UUID ou slug estável para entidades públicas (partidos, candidatos, eleições).
+
+## 1.1 Endpoints já implementados (Entrega 2)
+
+| Método | Endpoint | Estado |
+|---|---|---|
+| GET | `/health` | ✅ |
+| GET | `/api/status` | ✅ |
+| GET | `/api/provinces` | ✅ |
+| GET | `/api/elections` | ✅ |
+| GET | `/api/elections/{year}/results` | ✅ |
+| GET | `/api/social-platforms` | ✅ |
+| POST | `/api/demo/publish` | ✅ (demo MassTransit) |
 
 ## 2. API pública — recursos
 
@@ -59,6 +72,10 @@
 | GET | `/api/public/sources` | Fontes e metodologia |
 | GET | `/api/public/indicators` | Indicadores documentados |
 | GET | `/api/public/polls` | Pesquisas com metodologia |
+| GET | `/api/public/signals` | Sinais públicos agregados (atenção por plataforma/região/entidade) — Entrega 7 |
+| GET | `/api/public/signals/{entity}/series` | Série temporal de atenção — Entrega 7 |
+| GET | `/api/public/predictions` | Estimativas/cenários com incerteza + track record — Entrega 8 |
+| GET | `/api/public/predictions/backtests` | Resultados de backtesting do modelo — Entrega 8 |
 | POST | `/api/public/research/query` | Research Desk (rate limited, anónimo) |
 | GET | `/api/public/research/{session}/answers/{id}` | Resposta com citações |
 
@@ -75,6 +92,9 @@ Autenticação JWT + policies por papel. Grupos:
 - `/api/admin/publication` — transições de estado (draft→review→published)
 - `/api/admin/users`, `/api/admin/roles`, `/api/admin/audit`
 - `/api/admin/system` — health, filas, métricas (operador técnico)
+- `/api/admin/monitoring` — catálogo de fontes/páginas/termos monitorizados (Entrega 7)
+- `/api/admin/collectors` — estado dos coletores, execuções, falhas, reprocessamento (Entrega 7)
+- `/api/admin/predictions` — modelos, runs, estimativas, backtests (Entrega 8)
 
 Toda mutação admin gera `AuditLog`. Toda publicação passa por `PublicationStatus`.
 
@@ -84,7 +104,9 @@ Toda mutação admin gera `AuditLog`. Toda publicação passa por `PublicationSt
 |---|---|---|
 | Backend .NET | Serviço IA (Python/FastAPI) | `POST /ai/query` (pergunta → resposta+citações), `POST /ai/embed`, `POST /ai/extract` |
 | Frontend | Backend .NET | REST JSON acima |
-| Workers (pós-MVP) | RabbitMQ/MassTransit | Mensagens tipadas por tarefa |
+| Workers | RabbitMQ/MassTransit | Mensagens tipadas por tarefa |
+| Coletores → Kafka | MassTransit Kafka | `aei.social.*.v1`, `aei.dados_brutos`, `aei.eventos` (ver `EVENT_DRIVEN_ARCHITECTURE.md`) |
+| Ingestão eleitoral | PostgreSQL direto | Importação idempotente por chave natural (`ELECTORAL_DATA_INGESTION.md`) |
 
 ## 5. Regras de contrato
 
