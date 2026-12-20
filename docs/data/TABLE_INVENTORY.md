@@ -155,3 +155,59 @@ Uma consulta de "resultado de X em Luanda 2022" percorre: `ElectoralResult → E
 - Implementado: `apps/backend/AEI.Api/Domain/Entities.cs` (19 classes = tabelas 12,14,36–41,43,44–49 simplificadas).
 - Mapeamento conceitual→físico diverge em nomes (`Election`→`Election`, `OfficialResult`→`ElectoralResult`, `Candidate`→`Candidacy`+`Person` fundidos por agora) — **simplificação temporária da Entrega 2**; o modelo completo entra nas entregas seguintes.
 - DDL físico: EF Core Migrations quando o schema estabilizar (não antes — modelo ainda evolui).
+
+---
+
+## Mapeamento para EF Core (implementação)
+
+Todas as tabelas são geridas por **EF Core** no `apps/backend/AEI.Api` — sem SQL manual. Convenções adotadas:
+
+### Propriedades de navegação + FK explícita
+
+```csharp
+public class OfficialResult
+{
+    public Election Election { get; set; } = null!;   // navegação
+    public int ElectionId { get; set; }               // FK → coluna física
+}
+```
+
+- Relação **N:1** → propriedade de navegação de referência + `<Entidade>Id`.
+- Relação **1:N** → `List<T>` no lado principal (ou só FK no lado dependente).
+- **Opcional** → FK `int?` + navegação nullable (`PartyId?`).
+
+### Configuração fluente (`OnModelCreating`)
+
+```csharp
+modelBuilder.Entity<SocialPublication>()
+    .HasIndex(p => new { p.PlatformId, p.ExternalContentId })
+    .IsUnique();                    // dedup físico
+
+modelBuilder.Entity<SocialPublication>()
+    .HasIndex(p => p.ContentHash);
+```
+
+Regras já aplicadas:
+- Índice único `(PlatformId, ExternalContentId)` — deduplicação de publicações.
+- Índice em `ContentHash`, `PublishedAt`, `(ElectionId, ProvinceId, CandidateId)` para resultados, `(PlatformId, StartedAt)` para CollectionRun.
+- Enums (`Platform`, `Status`) → `string` no banco via conversão (legível em queries).
+
+### Convenções EF por defeito (aproveitadas)
+
+- PK `Id` → `serial`/`identity` no PostgreSQL.
+- Timestamps `CreatedAt`/`CollectedAt` → `timestamptz`.
+- Strings longas (`TextContent`, `ResultJson`) → `text`.
+- `decimal` para percentagens/estimativas → `numeric` (precisão, nunca float para dinheiro/votos).
+
+### Migrações
+
+- `dotnet ef migrations add <Nome>` quando o schema estabilizar — **não antes**: o modelo ainda evolui entre entregas.
+- Seed via `HasData` ou `SeedData.SeedAsync` no arranque (dev).
+- NUNCA editar migration aplicada — sempre nova migration.
+
+### O que EF NÃO resolve (decisões manuais)
+
+- `ENTITY_REF` polimórfico → EF não gera FK polimórfica; vai ser resolvido com FKs tipadas ou tabela de ligação (pendente).
+- PostGIS (`geometry`) → configuração manual de coluna via `NetTopologySuite` quando `TerritoryVersion` entrar.
+- pgvector (`vector`) → extensão customizada ou SQL raw nas migrations.
+- Outbox/Inbox → tabelas normais EF + lógica de relay.
