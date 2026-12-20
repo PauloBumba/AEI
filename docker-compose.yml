@@ -76,7 +76,14 @@ services:
     image: redis:7-alpine
     container_name: aei-redis
     restart: unless-stopped
-    command: redis-server --appendonly yes
+    command: >
+      redis-server --appendonly yes
+      --appendfsync everysec
+      --save 900 1 --save 300 10
+      --maxmemory 256mb
+      --maxmemory-policy volatile-ttl
+      --slowlog-log-slower-than 10000
+      --notify-keyspace-events KEA
     ports:
       - "${REDIS_PORT:-6379}:6379"
     volumes:
