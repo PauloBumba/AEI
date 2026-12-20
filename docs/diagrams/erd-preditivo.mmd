@@ -1,0 +1,12 @@
+%% Extraído de erd.mmd (DER completo) — docs/architecture/ERD.md
+
+erDiagram
+    %% Domínio preditivo (atenção → estimativas → backtesting)
+    PREDICTION_MODEL ||--o{ PREDICTION_RUN : "executa"
+    PREDICTION_RUN ||--o{ PREDICTION_ESTIMATE : "estima"
+    PREDICTION_ESTIMATE }o--|| ENTITY_REF : "candidato/partido"
+    PREDICTION_ESTIMATE }o--o| TERRITORY_VERSION : "território opcional"
+    PREDICTION_RUN ||--o{ PREDICTION_SCENARIO : "cenários"
+    BACKTEST_RESULT }o--|| PREDICTION_RUN : "avalia"
+    BACKTEST_RESULT }o--|| ELECTORAL_RESULT : "vs oficial"
+    POLLING_SURVEY }o--o| ENTITY_REF : "intenção medida"

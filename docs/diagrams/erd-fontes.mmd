@@ -1,0 +1,24 @@
+%% Extraído de erd.mmd (DER completo) — docs/architecture/ERD.md
+
+erDiagram
+    %% Domínio de fontes e proveniência
+    %% ============ CONTEÚDO E FONTES ============
+    SOURCE ||--o{ SOURCE_ACCESS_POLICY : "política"
+    SOURCE ||--o{ SOURCE_COLLECTION : "coletas"
+    SOURCE ||--o{ SOURCE_UPDATE_HISTORY : "histórico"
+    SOURCE ||--o{ SOURCE_CLAIM : "afirma"
+    SOURCE ||--o{ DOCUMENT_SOURCE : "documentos"
+
+    DOCUMENT ||--o{ DOCUMENT_VERSION : "versões"
+    DOCUMENT_VERSION ||--o{ DOCUMENT_EXTRACTION : "extrações"
+    DOCUMENT_EXTRACTION ||--o{ DOCUMENT_VALIDATION : "validações"
+    DOCUMENT ||--o{ DOCUMENT_SOURCE : "fontes"
+
+    SOURCE_CLAIM }o--|| SOURCE : "fonte"
+    SOURCE_CLAIM }o--o| TERRITORY_VERSION : "território-opcional"
+    SOURCE_CLAIM }o--|| ENTITY_REF : "sobre entidade"
+
+    POLITICAL_EVENT ||--o{ EVENT_ENTITY_LINK : "envolve"
+    EVENT_ENTITY_LINK }o--|| ENTITY_REF : "entidade"
+    PUBLIC_STATEMENT }o--|| SOURCE : "fonte"
+    ELECTION_PROPOSAL }o--|| DOCUMENT : "documento"

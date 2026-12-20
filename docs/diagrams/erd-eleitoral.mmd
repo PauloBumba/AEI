@@ -1,0 +1,44 @@
+%% Extraído de erd.mmd (DER completo) — docs/architecture/ERD.md
+
+erDiagram
+    %% Domínio eleitoral: pessoas, partidos, eleições, resultados, território
+    %% ============ IDENTIDADE E POLÍTICA ============
+    PERSON ||--o{ BIOGRAPHY_SECTION : "tem"
+    PERSON ||--o{ CANDIDACY : "candidata-se"
+    PERSON ||--o{ MANDATE : "exerce"
+    PERSON ||--o{ POLITICAL_POSITION : "declara"
+    PERSON ||--o{ PARTY_MEMBERSHIP : "vincula-se"
+    PERSON ||--o{ PUBLIC_STATEMENT : "profere"
+
+    POLITICAL_PARTY ||--o{ PARTY_MEMBERSHIP : "tem membros"
+    POLITICAL_PARTY ||--o{ CANDIDACY : "apresenta"
+    POLITICAL_PARTY ||--o{ ELECTION_PROPOSAL : "propõe"
+    POLITICAL_PARTY ||--o{ PARTY_HISTORY : "trajetória"
+
+    COALITION ||--o{ COALITION_MEMBER : "inclui"
+    COALITION_MEMBER }o--|| POLITICAL_PARTY : "partido"
+    COALITION ||--o{ CANDIDACY : "candidatura"
+    %% ============ ELEITORAL ============
+    ELECTION_CYCLE ||--o{ ELECTION : "contém"
+    ELECTION ||--o{ ELECTION_ROUND : "rodadas"
+    ELECTION ||--o{ CANDIDACY : "recebe"
+    ELECTION ||--o{ ELECTORAL_RESULT : "produz"
+    ELECTION ||--o{ ELECTION_TIMELINE_ENTRY : "marcos"
+    ELECTION ||--o{ ELECTION_PROPOSAL : "programas"
+
+    CANDIDACY }o--|| PERSON : "pessoa"
+    CANDIDACY }o--|| ELECTION : "eleição"
+    CANDIDACY }o--o| POLITICAL_PARTY : "partido"
+    CANDIDACY }o--o| COALITION : "coligação"
+
+    ELECTORAL_RESULT }o--|| ELECTION : "eleição"
+    ELECTORAL_RESULT }o--|| TERRITORY_VERSION : "território-vigente"
+    ELECTORAL_RESULT }o--o| POLITICAL_PARTY : "partido"
+    ELECTORAL_RESULT }o--o| CANDIDATE : "candidato"
+    ELECTORAL_RESULT }o--|| VOTE_CATEGORY : "categoria"
+    ELECTORAL_RESULT ||--o| ELECTORAL_RESULT : "supersedes"
+    %% ============ GEOGRAFIA ============
+    GEOGRAPHIC_UNIT ||--o{ GEOGRAPHIC_UNIT : "parent"
+    GEOGRAPHIC_UNIT ||--o{ TERRITORY_VERSION : "versões"
+    TERRITORY_VERSION ||--o{ TERRITORIAL_MAPPING : "mapeia"
+    TERRITORY_VERSION ||--o{ TERRITORY_VERSION : "mapeada-para"

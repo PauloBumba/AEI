@@ -1,0 +1,11 @@
+%% Extraído de erd.mmd (DER completo) — docs/architecture/ERD.md
+
+erDiagram
+    %% Domínio de sinais públicos (redes sociais)
+    SOCIAL_PLATFORM ||--o{ SOCIAL_PUBLICATION : "publica"
+    SOCIAL_PUBLICATION ||--o{ PUBLICATION_ENTITY_LINK : "menciona"
+    SOCIAL_PUBLICATION ||--o{ CONTENT_ANALYSIS : "analisada"
+    PUBLICATION_ENTITY_LINK }o--|| ENTITY_REF : "entidade"
+    MENTION_TERRITORY_LINK }o--|| TERRITORY_VERSION : "localização evidenciada"
+    ATTENTION_METRIC }o--|| ENTITY_REF : "agrega"
+    ATTENTION_METRIC }o--o| TERRITORY_VERSION : "território (só evidência)"

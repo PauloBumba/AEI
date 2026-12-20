@@ -22,6 +22,32 @@ A administração (com login, por convite) gere eleições, resultados, document
 
 **Regra metodológica:** menções, sentimento e intenção de voto não são a mesma coisa — estimativas são calibradas, apresentam incerteza e nunca se apresentam como resultado oficial. Resultados oficiais, pesquisas, observações sociais e análises de IA são categorias separadas — nunca misturadas.
 
+## O que já está feito (e o que falta)
+
+```mermaid
+flowchart TD
+    subgraph Feito
+        D1["📚 Documentação completa<br/>45+ docs · 10 ADRs · specs das 9 entregas"]
+        D2["🏗️ Fundação técnica<br/>monorepo · Docker Compose · .NET 10 · React · Python"]
+        D3["📡 Mensageria<br/>Kafka + RabbitMQ via MassTransit (demo a funcionar)"]
+        D4["🗄️ Modelo de dados<br/>19 entidades · 21 províncias · seed"]
+        D5["📥 Coletores sociais<br/>FB/YT/X/TikTok estruturados · 11 testes ✓"]
+    end
+
+    subgraph Em curso
+        E1["🔄 Entrega 2 — dados eleitorais<br/>falta fonte oficial CNE (B5)"]
+    end
+
+    subgraph Falta
+        F1["⏳ Portal público · dashboards · Research Desk"]
+        F2["⏳ Administração · homologação"]
+        F3["⏳ Coleta real — aguarda credenciais (B6)"]
+        F4["⏳ Previsões — aguarda dados da Ent. 7"]
+    end
+
+    Feito --> Em curso --> Falta
+```
+
 > **Estado atual:** fundação técnica implementada (monorepo, Docker Compose, .NET 10, React, Python, Kafka+RabbitMQ via MassTransit) e modelo de dados da Entrega 2 escrito. Ver [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ## Arquitetura geral
