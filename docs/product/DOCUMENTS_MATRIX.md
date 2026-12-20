@@ -23,6 +23,8 @@
 | DASHBOARD_SPEC.md | Spec de dashboards | `docs/product/` | ✅ criado Fase 2 | P1 |
 | RESEARCH_DESK_SPEC.md | Spec do Research Desk | `docs/product/` | ✅ criado Fase 2 | P1 |
 | ADMIN_PANEL_SPEC.md | Spec do admin | `docs/product/` | ✅ criado Fase 2 | P1 |
+| SOCIAL_COLLECTION_SPEC.md | Spec de coleta e sinais (Ent. 7) | `docs/product/` | ✅ criado | P0 |
+| PREDICTION_SPEC.md | Spec de previsões (Ent. 8) | `docs/product/` | ✅ criado | P0 |
 | API_CONTRACTS.md | Contratos de API | `docs/api/` | ✅ conceitual | P0 |
 | ARCHITECTURE | Arquitetura oficial | `docs/architecture/PLATFORM_ARCHITECTURE.md` (consolidada) + `DDD_CQRS_CLEAN.md` + `USE_CASES.md` + `ERD.md` | ✅ consolidada em PLATFORM_ARCHITECTURE.md; OVERVIEW/DISTRIBUTED detalham | P1 |
 | ROADMAP.md | Roadmap | `docs/roadmap/` | ✅ | P0 |
