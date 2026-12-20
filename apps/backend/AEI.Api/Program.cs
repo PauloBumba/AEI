@@ -159,6 +159,26 @@ app.MapGet("/api/pipeline/status", async (AeiDbContext db) =>
     return Results.Ok(new { publications = pubs, analyses, entityLinks = links, recentRuns = runs });
 });
 
+// Última previsão — run mais recente com estimativas e cenários
+app.MapGet("/api/predictions/latest", async (AeiDbContext db) =>
+{
+    var run = await db.PredictionRuns
+        .OrderByDescending(r => r.RunAt)
+        .Include(r => r.Model)
+        .FirstOrDefaultAsync();
+    if (run is null) return Results.NotFound(new { error = "sem previsões ainda" });
+
+    var estimates = await db.PredictionEstimates
+        .Where(e => e.RunId == run.Id)
+        .Include(e => e.Candidate)
+        .OrderByDescending(e => e.PointEstimate)
+        .ToListAsync();
+    var scenarios = await db.PredictionScenarios
+        .Where(s => s.RunId == run.Id).OrderByDescending(s => s.Probability).ToListAsync();
+
+    return Results.Ok(new { run, estimates, scenarios });
+});
+
 // Providers de IA — admin vê a cadeia de fallback configurada
 app.MapGet("/api/ai/providers", async (AeiDbContext db, IDistributedCache cache) =>
     await CachedJsonAsync(cache, "aei:ai-providers",
