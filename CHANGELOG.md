@@ -3,7 +3,9 @@
 Todas as alterações notáveis do projeto AEI são documentadas aqui.
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+### Added (Especificação de ingestão eleitoral — Entrega 2, 2026-12-19)
+- `docs/data/ELECTORAL_DATA_INGESTION.md` — modos de ingestão (importação estruturada, extração documental, registo manual, eventos Kafka), proveniência obrigatória, chaves de deduplicação, regra de divisão administrativa por data (Lei 14/24), limitações honestas (B5) e critérios de conclusão da Entrega 2.
+- `DOCUMENTS_MATRIX.md` — novo documento indexado.
 
 ### Added (Entrega 2 — dados eleitorais + ingestão social estruturada, 2026-12-19)
 - `apps/backend/AEI.Api/Domain/` — 19 entidades do modelo de dados (eleições, províncias, partidos, candidatos, resultados oficiais, plataformas sociais, publicações, análises, métricas de atenção, previsões, backtests, pesquisas, execuções de coleta) + DbContext + índices de deduplicação.

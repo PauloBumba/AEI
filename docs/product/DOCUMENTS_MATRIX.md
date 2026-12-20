@@ -17,6 +17,7 @@
 | DATA_DICTIONARY.md | Dicionário de dados | `docs/data/` | ✅ | P0 |
 | DOMAIN_MODEL.md | Modelo de domínio (ADR 0010) | `docs/data/` | ✅ | P0 |
 | GEOGRAPHY_STRATEGY.md | Estratégia territorial | `docs/data/` | ✅ | P0 |
+| ELECTORAL_DATA_INGESTION.md | Ingestão de dados eleitorais (Entrega 2) | `docs/data/` | ✅ criado | P0 |
 | ELECTION_HISTORY.md | Cobertura histórica | `docs/product/` | ✅ estrutura criada; dados pendentes de fonte | P1 |
 | SOURCE_CATALOG.md | Catálogo de fontes | `docs/product/` | ✅ estrutura criada; validação de acessos pendente | P1 |
 | DASHBOARD_SPEC.md | Spec de dashboards | `docs/product/` | ✅ criado Fase 2 | P1 |
