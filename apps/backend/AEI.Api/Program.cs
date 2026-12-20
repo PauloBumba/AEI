@@ -1,4 +1,4 @@
-using AEI.Api.Data;
+using AEI.Api.Domain;
 using AEI.Api.Messaging;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
@@ -43,6 +43,14 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
+// Seed inicial (dev): províncias, eleições, plataformas. Migrations chegam na Entrega seguinte.
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AeiDbContext>();
+    await db.Database.EnsureCreatedAsync();
+    await SeedData.SeedAsync(db);
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -58,6 +66,28 @@ app.MapGet("/api/status", () => Results.Ok(new
     status = "ok",
     time = DateTime.UtcNow
 }));
+
+// ===== Dados eleitorais (leitura pública) =====
+app.MapGet("/api/provinces", async (AeiDbContext db) =>
+    Results.Ok(await db.Provinces.OrderBy(p => p.Name).ToListAsync()));
+
+app.MapGet("/api/elections", async (AeiDbContext db) =>
+    Results.Ok(await db.Elections.OrderBy(e => e.Year).ToListAsync()));
+
+app.MapGet("/api/elections/{year}/results", async (int year, AeiDbContext db) =>
+{
+    var election = await db.Elections.FirstOrDefaultAsync(e => e.Year == year);
+    if (election is null) return Results.NotFound();
+    var results = await db.OfficialResults
+        .Include(r => r.Candidate).ThenInclude(c => c!.Party)
+        .Include(r => r.Province)
+        .Where(r => r.ElectionId == election.Id)
+        .ToListAsync();
+    return Results.Ok(new { election, results });
+});
+
+app.MapGet("/api/social-platforms", async (AeiDbContext db) =>
+    Results.Ok(await db.SocialPlatforms.OrderBy(p => p.Name).ToListAsync()));
 
 app.MapPost("/api/demo/publish", async (IPublishEndpoint bus, CancellationToken ct) =>
 {
