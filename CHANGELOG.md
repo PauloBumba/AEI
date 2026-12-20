@@ -94,3 +94,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/).
 - `docs/architecture/OBSERVABILITY.md` — OTel/Prometheus/Grafana/Loki, instrumentação, dashboards, correlação.
 - `docs/architecture/SECURITY_ARCHITECTURE.md` — acesso, Identity, privacidade, proteção, conformidade.
 - `docs/product/TESTING_STRATEGY.md` — +secção 11: testes de arquitetura distribuída.
+
+### Added (Entrega 1 — Fundação, 2026-12-19)
+- Monorepo: `apps/backend` (.NET 10 API), `apps/frontend` (React+TS), `apps/ai` (FastAPI), `building-blocks/contracts`, `infrastructure`, `scripts`, `docs/development`.
+- `docker-compose.yml` — postgres+postgis+pgvector, kafka, rabbitmq, redis, minio, ollama; volumes, health checks, rede interna.
+- Backend: health checks, EF Core/Postgres, MassTransit+RabbitMQ (demo pub/sub), Swagger, logs estruturados.
+- Frontend: página de status que consulta `/api/status` da API e `/health` da IA.
+- AI service: FastAPI modular, health, config por ambiente, endpoint demonstrativo, 3 testes pytest (passaram).
+- Contratos: envelope JSON Schema + exemplos SocialContent.Collected/AnalysisRequested.
+- `docs/development/SETUP.md` — instruções completas.
+- Verificado: `dotnet build` OK, `npm run build` OK, `pytest` 3 passed, `docker compose config` válido.
+- **Pendente:** testes de runtime com infra (pull de imagens falhou neste ambiente — minio/postgis); Kafka pub/sub e fluxo demo a verificar quando Docker disponível.

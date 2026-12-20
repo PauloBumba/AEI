@@ -1,0 +1,19 @@
+{
+  "EventId": "3f6a1c2e-9b4d-4e8a-b2c1-7d5e6f8a9b0c",
+  "EventType": "SocialContent.Collected",
+  "EventVersion": "1.0",
+  "OccurredAt": "2026-12-19T12:00:00Z",
+  "CorrelationId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+  "CausationId": null,
+  "SourceId": "facebook:page-123",
+  "Payload": {
+    "platform": "facebook",
+    "externalId": "post-456",
+    "url": "https://facebook.com/...",
+    "text": "...",
+    "authorRef": "anon-1",
+    "publishedAt": "2026-12-19T11:58:00Z",
+    "metrics": {"likes": 10, "shares": 2, "comments": 5}
+  },
+  "ModelVersion": null
+}

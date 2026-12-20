@@ -1,0 +1,128 @@
+name: aei
+
+services:
+  postgres:
+    image: postgis/postgis:17-3.5
+    container_name: aei-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-aei}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aei_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-aei}
+    ports:
+      - "5432:5432"
+    volumes:
+      - aei-pgdata:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aei} -d ${POSTGRES_DB:-aei}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [aei-net]
+
+  kafka:
+    image: apache/kafka:3.9.0
+    container_name: aei-kafka
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:29093,PLAINTEXT_HOST://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      CLUSTER_ID: aei-kafka-cluster-0001
+    ports:
+      - "9092:9092"
+      - "9093:9093"
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:9092 >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    networks: [aei-net]
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: aei-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-aei}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-aei_dev_password}
+    ports:
+      - "5672:5672"
+      - "15672:15672"   # management UI — dev only
+    volumes:
+      - aei-rabbitmq:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [aei-net]
+
+  redis:
+    image: redis:7-alpine
+    container_name: aei-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - aei-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks: [aei-net]
+
+  minio:
+    image: minio/minio:latest
+    container_name: aei-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-aei}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-aei_dev_password}
+    ports:
+      - "9000:9000"
+      - "9001:9001"   # console — dev only
+    volumes:
+      - aei-minio:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [aei-net]
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: aei-ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - aei-ollama:/root/.ollama
+    networks: [aei-net]
+
+volumes:
+  aei-pgdata:
+  aei-rabbitmq:
+  aei-redis:
+  aei-minio:
+  aei-ollama:
+
+networks:
+  aei-net:
+    driver: bridge

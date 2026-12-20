@@ -1,0 +1,15 @@
+{
+  "EventId": "4a7b2d3f-0c5e-4f9b-c3d2-8e6f7a9b0c1d",
+  "EventType": "SocialContent.AnalysisRequested",
+  "EventVersion": "1.0",
+  "OccurredAt": "2026-12-19T12:01:00Z",
+  "CorrelationId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+  "CausationId": "3f6a1c2e-9b4d-4e8a-b2c1-7d5e6f8a9b0c",
+  "SourceId": null,
+  "Payload": {
+    "publicationId": "pub-789",
+    "tasks": ["entities", "sentiment", "topics"],
+    "priority": "normal"
+  },
+  "ModelVersion": null
+}

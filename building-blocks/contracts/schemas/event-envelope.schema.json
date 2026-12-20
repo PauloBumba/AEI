@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aei.ao/schemas/event-envelope.v1.json",
+  "title": "AEI Event Envelope",
+  "type": "object",
+  "required": ["EventId", "EventType", "EventVersion", "OccurredAt", "CorrelationId"],
+  "properties": {
+    "EventId": {"type": "string", "format": "uuid"},
+    "EventType": {"type": "string"},
+    "EventVersion": {"type": "string", "pattern": "^\\d+\\.\\d+$"},
+    "OccurredAt": {"type": "string", "format": "date-time"},
+    "CorrelationId": {"type": "string", "format": "uuid"},
+    "CausationId": {"type": ["string", "null"], "format": "uuid"},
+    "SourceId": {"type": ["string", "null"]},
+    "Payload": {"type": "object"},
+    "ModelVersion": {"type": ["string", "null"]}
+  },
+  "additionalProperties": false
+}

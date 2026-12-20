@@ -1,0 +1,9 @@
+/home/bumba/Documentos/GitHub/AEI/apps/backend/AEI.Api/obj/Debug/net10.0/AEI.Api.csproj.AssemblyReference.cache
+/home/bumba/Documentos/GitHub/AEI/apps/backend/AEI.Api/obj/Debug/net10.0/rpswa.dswa.cache.json
+/home/bumba/Documentos/GitHub/AEI/apps/backend/AEI.Api/obj/Debug/net10.0/AEI.Api.GeneratedMSBuildEditorConfig.editorconfig
+/home/bumba/Documentos/GitHub/AEI/apps/backend/AEI.Api/obj/Debug/net10.0/AEI.Api.AssemblyInfoInputs.cache
+/home/bumba/Documentos/GitHub/AEI/apps/backend/AEI.Api/obj/Debug/net10.0/AEI.Api.AssemblyInfo.cs
+/home/bumba/Documentos/GitHub/AEI/apps/backend/AEI.Api/obj/Debug/net10.0/AEI.Api.csproj.CoreCompileInputs.cache
+/home/bumba/Documentos/GitHub/AEI/apps/backend/AEI.Api/obj/Debug/net10.0/AEI.Api.MvcApplicationPartsAssemblyInfo.cache
+/home/bumba/Documentos/GitHub/AEI/apps/backend/AEI.Api/obj/Debug/net10.0/AEI.Api.sourcelink.json
+/home/bumba/Documentos/GitHub/AEI/apps/backend/AEI.Api/obj/Debug/net10.0/AEI.Api.MvcApplicationPartsAssemblyInfo.cs
