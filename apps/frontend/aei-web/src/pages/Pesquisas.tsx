@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { C, card, micro, table, td, th, page, wrap, api } from "../theme";
+import { C, L, cardL, micro, microL, table, td, th, pageLight, panelDark, wrap, api } from "../theme";
 
 type PollResult = { Id: number; Percentage: number; MarginOfError: number | null; candidate?: string | null };
 type Poll = {
@@ -13,18 +13,18 @@ export default function Pesquisas() {
   useEffect(() => { api<Poll[]>("/api/polls").then(p => setPolls(p ?? [])); }, []);
 
   return (
-    <main style={page}><div style={wrap}>
+    <main style={pageLight}><div style={wrap}>
       <div style={{ marginBottom: "1.4rem" }}>
-        <div style={micro}>Pesquisas e indicadores</div>
+        <div style={microL}>Pesquisas e indicadores</div>
         <h1 style={{ fontSize: "1.4rem", margin: "0.3rem 0" }}>Sondagens com metodologia e origem</h1>
-        <p style={{ color: C.muted, fontSize: "0.85rem", maxWidth: 620 }}>
+        <p style={{ color: L.muted, fontSize: "0.85rem", maxWidth: 620 }}>
           Âncora de calibração das previsões. Pesquisas voluntárias não são apresentadas como representativas.
         </p>
       </div>
 
-      {polls.length === 0 && <div style={{ ...card, color: C.muted }}>Sem sondagens registadas.</div>}
+      {polls.length === 0 && <div style={{ ...cardL, color: L.muted }}>Sem sondagens registadas.</div>}
       {polls.map(poll => (
-        <div key={poll.Id} style={{ ...card, marginBottom: "0.9rem" }}>
+        <div key={poll.Id} style={{ ...panelDark, marginBottom: "0.9rem" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: "0.5rem" }}>
             <div>
               <strong>{poll.Pollster}</strong>

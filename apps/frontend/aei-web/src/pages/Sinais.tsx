@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { C, card, micro, table, td, th, page, wrap, fmt, sent, api } from "../theme";
+import { C, L, card, micro, microL, table, td, th, pageLight, panelDark, wrap, fmt, sent, api } from "../theme";
 
 type Attention = {
   EntityReference: string; PublicationsCount: number;
@@ -23,21 +23,21 @@ export default function Sinais() {
   useEffect(() => { load(); const t = setInterval(load, 15000); return () => clearInterval(t); }, []);
 
   return (
-    <main style={page}><div style={wrap}>
+    <main style={pageLight}><div style={wrap}>
       <div style={{ marginBottom: "1.4rem", display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
         <div>
-          <div style={micro}>2027 · Sinais e atenção</div>
+          <div style={microL}>2027 · Sinais e atenção</div>
           <h1 style={{ fontSize: "1.4rem", margin: "0.3rem 0" }}>Índice de atenção digital</h1>
-          <p style={{ color: C.muted, fontSize: "0.85rem", maxWidth: 620 }}>
+          <p style={{ color: L.muted, fontSize: "0.85rem", maxWidth: 620 }}>
             Menções, engajamento e sentimento por entidade — <strong>atenção ≠ intenção de voto</strong>.
             Localização só com evidência própria.
           </p>
         </div>
-        <span style={{ ...micro, color: err ? C.red : C.green }}>{err || "ao vivo · 15s"}</span>
+        <span style={{ ...microL, color: err ? L.red : L.green }}>{err || "ao vivo · 15s"}</span>
       </div>
 
       {pipeline && (
-        <div style={{ display: "flex", gap: "0.7rem", marginBottom: "1.2rem", flexWrap: "wrap" }}>
+        <div style={{ ...panelDark, display: "flex", gap: "1rem", marginBottom: "1.2rem", flexWrap: "wrap", alignItems: "center" }}>
           {[["Publicações", pipeline.publications], ["Análises IA", pipeline.analyses], ["Ligações", pipeline.entityLinks]].map(([l, v]) => (
             <div key={l as string} style={{ ...card, padding: "0.6rem 1rem" }}>
               <span style={micro}>{l}</span> <strong style={{ marginLeft: 6 }}>{fmt(v as number)}</strong>
@@ -46,7 +46,7 @@ export default function Sinais() {
         </div>
       )}
 
-      <div style={card}>
+      <div style={panelDark}>
         <div style={micro}>Últimos 7 dias · agregado por entidade</div>
         <table style={{ ...table, marginTop: "0.6rem" }}>
           <thead><tr>{["Entidade", "Publicações", "Engagement", "Sentimento", "Janela"].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
@@ -63,7 +63,7 @@ export default function Sinais() {
       </div>
 
       {pipeline?.recentRuns.length ? (
-        <div style={{ ...card, marginTop: "0.9rem" }}>
+        <div style={{ ...panelDark, marginTop: "0.9rem" }}>
           <div style={micro}>Runs de coleta</div>
           <table style={{ ...table, marginTop: "0.6rem" }}>
             <thead><tr>{["Run", "Plataforma", "Estado", "Início"].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>

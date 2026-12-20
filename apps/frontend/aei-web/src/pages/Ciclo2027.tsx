@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { C, card, micro, page, wrap, fmt, api } from "../theme";
+import { C, L, cardL, micro, microL, pageLight, panelDark, wrap, fmt, api } from "../theme";
 
 type Prediction = { run: { id: number; model?: { name: string; version: string } }; estimates: { id: number; pointEstimate: number; candidate?: { fullName: string } }[] };
 type Pipeline = { publications: number; analyses: number; entityLinks: number };
@@ -17,22 +17,22 @@ export default function Ciclo2027() {
     api<Attention[]>("/api/signals/attention").then(a => setAtt((a ?? []).slice(0, 5)));
   }, []);
 
-  const block = (t: string, children: React.ReactNode, to?: string) => (
-    <div style={card}>
+  const block = (t: string, children: React.ReactNode, to?: string, dark = true) => (
+    <div style={dark ? panelDark : cardL}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-        <div style={micro}>{t}</div>
-        {to && <Link to={to} style={{ ...micro, color: C.accent, textDecoration: "none" }}>→</Link>}
+        <div style={dark ? micro : microL}>{t}</div>
+        {to && <Link to={to} style={{ ...(dark ? micro : microL), color: dark ? C.accent : L.blue, textDecoration: "none" }}>→</Link>}
       </div>
       <div style={{ marginTop: "0.7rem" }}>{children}</div>
     </div>
   );
 
   return (
-    <main style={page}><div style={wrap}>
+    <main style={pageLight}><div style={wrap}>
       <div style={{ marginBottom: "1.6rem" }}>
-        <div style={micro}>Central de acompanhamento</div>
+        <div style={microL}>Central de acompanhamento</div>
         <h1 style={{ fontSize: "1.5rem", margin: "0.3rem 0" }}>Eleições Gerais 2027</h1>
-        <p style={{ color: C.muted, fontSize: "0.85rem", maxWidth: 620 }}>
+        <p style={{ color: L.muted, fontSize: "0.85rem", maxWidth: 620 }}>
           Ciclo em curso: registo eleitoral até mar/2027 · votação prevista 2ª quinzena de agosto (a confirmar por convocação oficial).
         </p>
       </div>
@@ -69,13 +69,13 @@ export default function Ciclo2027() {
         ) : "Sem dados ainda", "/2027/sinais")}
 
         {block("Em preparação", (
-          <ul style={{ color: C.muted, fontSize: "0.8rem", paddingLeft: "1rem", lineHeight: 1.8, margin: 0 }}>
+          <ul style={{ color: L.muted, fontSize: "0.8rem", paddingLeft: "1rem", lineHeight: 1.8, margin: 0 }}>
             <li>Candidatos e estados de candidatura</li>
             <li>Programas e propostas documentadas</li>
             <li>Resultados provisórios (dia da votação)</li>
             <li>Territórios e inteligência geográfica</li>
           </ul>
-        ))}
+        ), undefined, false)}
       </div>
     </div></main>
   );

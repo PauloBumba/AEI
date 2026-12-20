@@ -1,6 +1,7 @@
-/* AEI design system — UniFi dark + acento Angola */
+/* AEI — camada institucional clara como fundo base (painéis escuros são blocos) */
 * { box-sizing: border-box; }
-body { margin: 0; background: #07090d; }
+body { margin: 0; background: #f4f6f8; color: #0b2545; }
 #root { min-height: 100vh; }
 h1, h2, h3, p { margin: 0; }
 table { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid #1d4e89; outline-offset: 2px; }

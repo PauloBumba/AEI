@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { C, card, micro, table, td, page, wrap, api } from "../theme";
+import { C, L, card, cardL, micro, microL, table, td, pageLight, panelDark, wrap, api } from "../theme";
 
 type ElectionResult = {
   Id: number; Percentage: number; Votes: number;
@@ -27,11 +27,11 @@ export default function Historia() {
   });
 
   return (
-    <main style={page}><div style={wrap}>
+    <main style={pageLight}><div style={wrap}>
       <div style={{ marginBottom: "1.4rem" }}>
-        <div style={micro}>História eleitoral</div>
+        <div style={microL}>História eleitoral</div>
         <h1 style={{ fontSize: "1.4rem", margin: "0.3rem 0" }}>1992 — 2022</h1>
-        <p style={{ color: C.muted, fontSize: "0.85rem" }}>
+        <p style={{ color: L.muted, fontSize: "0.85rem" }}>
           Resultados oficiais CNE por eleição e província — base do prior estrutural das previsões 2027.
         </p>
       </div>
@@ -39,15 +39,16 @@ export default function Historia() {
       <div style={{ display: "flex", gap: "0.4rem", marginBottom: "1rem", flexWrap: "wrap" }}>
         {elections.map(e => (
           <button key={e.Id} onClick={() => setYear(e.Year)} style={{
-            ...micro, padding: "0.35rem 0.8rem", borderRadius: 99, cursor: "pointer",
-            border: `1px solid ${year === e.Year ? C.accent : C.border}`,
-            background: year === e.Year ? "rgba(232,185,62,0.14)" : C.panel,
-            color: year === e.Year ? C.accent : C.muted,
+            ...microL, padding: "0.35rem 0.8rem", borderRadius: 99, cursor: "pointer",
+            border: `1px solid ${year === e.Year ? L.blue : L.border}`,
+            background: year === e.Year ? L.blueSoft : L.surface,
+            color: year === e.Year ? L.blue : L.muted,
           }}>{e.Year}</button>
         ))}
       </div>
 
       {hist && national.length > 0 && (
+        <div style={panelDark}>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1.3fr", gap: "0.9rem" }}>
           <div style={card}>
             <div style={micro}>Nacional {hist.election.Year}</div>
@@ -82,9 +83,10 @@ export default function Historia() {
             </div>
           </div>
         </div>
+        </div>
       )}
       {hist && !national.length && (
-        <div style={{ ...card, color: C.muted, fontSize: "0.85rem" }}>
+        <div style={{ ...cardL, color: L.muted, fontSize: "0.85rem" }}>
           Sem resultados detalhados para {hist.election.Year} — ingestão pendente (fonte: CNE).
         </div>
       )}

@@ -3,6 +3,15 @@
 Todas as alterações notáveis do projeto AEI são documentadas aqui.
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/).
 
+### Added (Frontend — direção visual aplicada: tema híbrido + Layout + Homepage, 2026-12-20)
+- `apps/frontend/aei-web/src/theme.ts` — sistema de design híbrido aprovado (P1/P2): camada analítica escura `C` (azul profundo `#0B2545`, dourado `#C9A227`, verde de dados `#1B998B`) + camada institucional clara `L` (cinza `#F4F6F8`, branco, azul institucional `#1D4E89`), estilos `cardL`/`microL`/`pageLight`, `LoadState` e `today()` para `SourceChip`.
+- `src/components/Layout.tsx` — cabeçalho e rodapé institucionais claros; navegação principal conforme `VISUAL_DIRECTION.md` §2.0 (Início, Eleições, Províncias, Redes sociais → `/2027/sinais`, Análises, Metodologia) + links secundários no rodapé, aviso "atenção ≠ intenção de voto" e data de atualização.
+- `src/pages/Home.tsx` — homepage com os 6 blocos da direção: hero, indicadores nacionais (painel escuro, 4 StatCards com estado honesto "Sem dados carregados"), histórico eleitoral (anos vindos de `/api/elections` → `/resultados` com ano via `location.state`), inteligência territorial (estado "em preparação" por P5 + chips das 21 províncias), monitoramento digital (`/api/social-platforms` com estado por plataforma: ativa/sem credenciais/acesso restrito), análises (gráfico SVG de linha com `DemoBanner` "Dados fictícios") e pesquisa/relatórios.
+- `src/index.css`, `index.html` — fundo claro base, `lang="pt"`, título e meta description do AEI.
+- `src/pages/Resultados.tsx` + `Historia.tsx` — seleção de ano via estado de navegação; dourado hardcoded substituído por `C.accentDim`.
+- `docs/product/VISUAL_DIRECTION.md` §9 — P1/P2/P6 aprovados e aplicados; P3, P4 e P5 permanecem pendentes.
+- Verificação: `npm run build` OK · `oxlint` sem erros novos.
+
 ### Added (Direção visual do portal público — 2026-12-20)
 - `docs/product/VISUAL_DIRECTION.md` — primeiro documento de direção visual e funcional do portal público: princípio híbrido (institucional claro + painéis analíticos escuros), paleta proposta com tokens (valores pendentes de aprovação §9), estrutura da página inicial em 6 blocos, mapa completo de páginas mapeado às rotas oficiais da `FUNCTIONAL_SPECIFICATION.md` §3.1, comportamento das principais telas, 12 regras obrigatórias, matriz de estados de UI (loading/ok/empty/error/partial), requisitos de responsividade/acessibilidade/resiliência e critérios de aceite. Limites explícitos do agente implementador (§0): não inventar rotas, não alterar arquitetura, não publicar números sem fonte.
 - `DOCUMENTS_MATRIX.md` — novo documento indexado (P0).

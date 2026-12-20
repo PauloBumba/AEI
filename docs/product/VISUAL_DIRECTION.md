@@ -328,12 +328,12 @@ Complementos de `DASHBOARD_SPEC.md` §3 (fonte visível, período e unidade expl
 
 | ID | Decisão | Proposta | Estado |
 |---|---|---|---|
-| P1 | Valores hex da paleta (§1.3) | tabela da §1.3 | ⏳ **aguarda aprovação** |
-| P2 | Tokens derivados (superfícies, texto, estados) | definir junto com P1 | ⏳ aguarda P1 |
-| P3 | Tipografia (família, pesos) | §1.4 | ⏳ aguarda aprovação |
-| P4 | Rota/área de **Redes sociais** | usar `/2027/sinais` ou criar rota nova | ⏳ **decisão arquitetural** — agente não decide |
-| P5 | Biblioteca de gráficos e mapa (GeoJSON oficial vs. asset Wikimedia) | preferir fonte catalogada em `GEOGRAPHY_STRATEGY.md`; verificar licença de assets externos | ⏳ aguarda aprovação |
-| P6 | Rótulo de navegação "Províncias" vs. "Território" | proposta do utilizador: "Províncias" | ⏳ confirmação |
+| P1 | Valores hex da paleta (§1.3) | tabela da §1.3 | ✅ **aprovado 2026-12-20** — valores aplicados em `apps/frontend/aei-web/src/theme.ts` (tokens `C`/`L`) |
+| P2 | Tokens derivados (superfícies, texto, estados) | definir junto com P1 | ✅ derivados definidos no `theme.ts` com contraste AA verificado |
+| P3 | Tipografia (família, pesos) | §1.4 | ⏳ Inter mantida em uso; aprovação formal pendente |
+| P4 | Rota/área de **Redes sociais** | usar `/2027/sinais` ou criar rota nova | ⏳ **decisão arquitetural** — agente não decide (nav usa `/2027/sinais` como aproximação) |
+| P5 | Biblioteca de gráficos e mapa (GeoJSON oficial vs. asset Wikimedia) | preferir fonte catalogada em `GEOGRAPHY_STRATEGY.md`; verificar licença de assets externos | ⏳ aguarda aprovação — Bloco 3 exibe estado "em preparação" até decisão |
+| P6 | Rótulo de navegação "Províncias" vs. "Território" | proposta do utilizador: "Províncias" | ✅ aplicado na navegação (2026-12-20) |
 
 ---
 

@@ -1,4 +1,4 @@
-import { C, card, micro, page, wrap } from "../theme";
+import { L, cardL, microL, pageLight, wrap } from "../theme";
 
 const SECTIONS: Record<string, { title: string; items: [string, string][] }> = {
   fontes: {
@@ -35,16 +35,16 @@ const SECTIONS: Record<string, { title: string; items: [string, string][] }> = {
 export default function Static({ kind }: { kind: keyof typeof SECTIONS }) {
   const s = SECTIONS[kind];
   return (
-    <main style={page}><div style={wrap}>
+    <main style={pageLight}><div style={wrap}>
       <div style={{ marginBottom: "1.4rem" }}>
-        <div style={micro}>AEI</div>
+        <div style={microL}>AEI</div>
         <h1 style={{ fontSize: "1.4rem", margin: "0.3rem 0" }}>{s.title}</h1>
       </div>
       <div style={{ display: "grid", gap: "0.8rem", maxWidth: 720 }}>
         {s.items.map(([t, d]) => (
-          <div key={t} style={card}>
+          <div key={t} style={cardL}>
             <div style={{ fontWeight: 650, fontSize: "0.9rem" }}>{t}</div>
-            <div style={{ color: C.muted, fontSize: "0.82rem", marginTop: "0.3rem", lineHeight: 1.6 }}>{d}</div>
+            <div style={{ color: L.muted, fontSize: "0.82rem", marginTop: "0.3rem", lineHeight: 1.6 }}>{d}</div>
           </div>
         ))}
       </div>
