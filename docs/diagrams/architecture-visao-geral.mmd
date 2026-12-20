@@ -1,0 +1,38 @@
+%% Fonte canónica: docs/architecture/PLATFORM_ARCHITECTURE.md
+%% Gerado a partir do bloco mermaid — editar aqui e sincronizar com o doc.
+
+flowchart TB
+    subgraph Clientes
+        PUB[Portal público - React]
+        ADM[Admin - React /admin]
+        AI[Research Desk - React /research]
+    end
+
+    subgraph Edge
+        API[.NET API - ASP.NET Core]
+        AIPY[Python FastAPI - IA/RAG]
+    end
+
+    subgraph Dados
+        PG[(PostgreSQL + PostGIS + pgvector)]
+        MINIO[(MinIO - objetos)]
+        REDIS[(Redis - cache/fila)]
+        RABBIT[(RabbitMQ - eventos)]
+        OLLAMA[(Ollama - LLM local)]
+    end
+
+    subgraph Observabilidade
+        OTEL[OpenTelemetry]
+        PROM[Prometheus + Grafana]
+    end
+
+    PUB & ADM & AI --> API
+    API --> AIPY
+    API --> PG
+    API --> MINIO
+    API --> REDIS
+    API --> RABBIT
+    AIPY --> PG
+    AIPY --> OLLAMA
+    API & AIPY --> OTEL
+    OTEL --> PROM

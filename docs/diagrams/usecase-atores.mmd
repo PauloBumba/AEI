@@ -1,0 +1,40 @@
+%% Fonte canónica: docs/architecture/USE_CASES.md
+%% Gerado a partir dos blocos mermaid — editar aqui e sincronizar com o doc.
+
+flowchart LR
+    subgraph Atores
+        V[Visitante público]
+        AG[Admin geral]
+        OD[Operador de dados]
+        RC[Revisor de conteúdo]
+        OT[Operador técnico]
+    end
+
+    subgraph PortalPublico["Portal público — sem login"]
+        UC1[Consultar história e eleições]
+        UC2[Ver resultados por território]
+        UC3[Explorar partidos e candidatos]
+        UC4[Consultar documentos e fontes]
+        UC5[Explorar geografia/painéis]
+        UC6[Usar Research Desk]
+        UC7[Acompanhar ciclo 2027]
+        UC15[Explorar sinais e previsões]
+    end
+
+    subgraph Administracao["Administração — login obrigatório"]
+        UC8[Gerir eleições/resultados]
+        UC9[Gerir partidos/pessoas/candidaturas]
+        UC10[Gerir documentos e fontes]
+        UC11[Rever e publicar conteúdo]
+        UC12[Gerir utilizadores e permissões]
+        UC13[Monitorizar sistema e IA]
+        UC14[Consultar auditoria]
+        UC16[Gerir catálogo de monitorização]
+        UC17[Gerir coletores e execuções]
+    end
+
+    V --> UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC7 & UC15
+    AG --> UC8 & UC9 & UC10 & UC11 & UC12 & UC13 & UC14 & UC16 & UC17
+    OD --> UC8 & UC9 & UC10
+    RC --> UC11
+    OT --> UC13 & UC17

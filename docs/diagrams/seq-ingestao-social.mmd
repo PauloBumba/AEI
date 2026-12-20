@@ -1,0 +1,17 @@
+%% Fonte canónica: docs/architecture/USE_CASES.md
+%% Gerado a partir dos blocos mermaid — editar aqui e sincronizar com o doc.
+
+sequenceDiagram
+    participant SCH as Agendador (worker)
+    participant COL as Collector (FB/YT/X/TikTok)
+    participant API as Plataforma externa
+    participant K as Kafka aei.social.*
+    participant DB as PostgreSQL
+
+    SCH->>COL: run(target) — por fonte, fora da API HTTP
+    COL->>API: GET dados públicos (API oficial)
+    API-->>COL: itens + métricas
+    COL->>COL: normalizar SocialContent + dedup (ContentHash)
+    COL->>K: SocialContent.Collected.v1 (raw)
+    COL->>K: MetricsUpdated.v1 (periódico, fluxo separado)
+    Note over COL,K: falha → CollectionFailed.v1 + run-log

@@ -1,0 +1,16 @@
+%% Fonte canónica: docs/architecture/USE_CASES.md
+%% Gerado a partir dos blocos mermaid — editar aqui e sincronizar com o doc.
+
+sequenceDiagram
+    participant OD as Operador dados
+    participant RC as Revisor
+    participant API as .NET API
+    participant DB as PostgreSQL
+
+    OD->>API: POST /api/admin/claims (draft)
+    API->>DB: insert + AuditLog
+    OD->>API: submit review
+    RC->>API: GET /api/admin/review queue
+    RC->>API: POST /claims/{id}/verify (published)
+    API->>DB: update status + PublicationStatus + AuditLog
+    Note over DB: só agora aparece em /api/public/*

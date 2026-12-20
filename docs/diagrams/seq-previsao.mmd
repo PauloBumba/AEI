@@ -1,0 +1,16 @@
+%% Fonte canónica: docs/architecture/USE_CASES.md
+%% Gerado a partir dos blocos mermaid — editar aqui e sincronizar com o doc.
+
+sequenceDiagram
+    participant DATA as AttentionMetric (agregados)
+    participant HIST as Resultados oficiais + pesquisas
+    participant MODEL as Modelo calibrado (Python)
+    participant DB as PostgreSQL
+    participant PUB as /2027/previsoes
+
+    DATA->>MODEL: índice de atenção por entidade/território/janela
+    HIST->>MODEL: calibração (resultados 1992-2022 + PollingSurvey)
+    MODEL->>MODEL: backtesting (BacktestResult)
+    MODEL->>DB: PredictionRun + Estimates (ponto + limites) + Scenarios
+    PUB->>DB: lê estimativas ativas
+    Note over PUB: disclaimer + incerteza + track record — nunca "resultado oficial"

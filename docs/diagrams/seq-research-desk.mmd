@@ -1,0 +1,22 @@
+%% Fonte canónica: docs/architecture/USE_CASES.md
+%% Gerado a partir dos blocos mermaid — editar aqui e sincronizar com o doc.
+
+sequenceDiagram
+    participant U as Visitante
+    participant FE as React /research
+    participant API as .NET API
+    participant IA as Python/FastAPI
+    participant V as pgvector
+    participant LLM as Ollama/Provider
+
+    U->>FE: pergunta
+    FE->>API: POST /api/public/research/query
+    API->>API: rate limit + anonymous session
+    API->>IA: forward query
+    IA->>V: embedding → top-k docs
+    IA->>LLM: prompt com contexto recuperado
+    LLM-->>IA: resposta + citações
+    IA->>IA: validar citações (só registos existentes)
+    IA-->>API: answer + citations + model_version
+    API-->>FE: resposta
+    FE-->>U: texto + citações clicáveis

@@ -1,0 +1,15 @@
+%% Fonte canónica: docs/architecture/USE_CASES.md
+%% Gerado a partir dos blocos mermaid — editar aqui e sincronizar com o doc.
+
+sequenceDiagram
+    participant U as Visitante
+    participant FE as React Portal
+    participant API as .NET API
+    participant DB as PostgreSQL
+
+    U->>FE: /resultados?election=2022&province=luanda
+    FE->>API: GET /api/public/elections/{id}/results?...
+    API->>DB: query published results + territory_version
+    DB-->>API: rows (votes, pct, source, validation)
+    API-->>FE: JSON + metadados de fonte
+    FE-->>U: tabela/mapa com fonte e validação
