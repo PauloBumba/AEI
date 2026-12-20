@@ -1,8 +1,10 @@
+using System.Text.Json;
 using AEI.Api.Domain;
 using AEI.Api.Messaging;
 using MassTransit;
 using MassTransit.KafkaIntegration;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,6 +42,9 @@ builder.Services.AddMassTransit(x =>
     });
 });
 
+builder.Services.AddStackExchangeRedisCache(opt =>
+    opt.Configuration = builder.Configuration["Redis:Connection"] ?? "localhost:6379,abortConnect=false");
+
 builder.Services.AddHealthChecks()
     .AddNpgSql(builder.Configuration.GetConnectionString("Postgres")!, name: "postgres");
 
@@ -69,27 +74,52 @@ app.MapGet("/api/status", () => Results.Ok(new
     time = DateTime.UtcNow
 }));
 
-// ===== Dados eleitorais (leitura pública) =====
-app.MapGet("/api/provinces", async (AeiDbContext db) =>
-    Results.Ok(await db.Provinces.OrderBy(p => p.Name).ToListAsync()));
-
-app.MapGet("/api/elections", async (AeiDbContext db) =>
-    Results.Ok(await db.Elections.OrderBy(e => e.Year).ToListAsync()));
-
-app.MapGet("/api/elections/{year}/results", async (int year, AeiDbContext db) =>
+// ===== Dados eleitorais (leitura pública) — cache-aside no Redis =====
+static async Task<IResult> CachedJsonAsync<T>(IDistributedCache cache, string key, Func<Task<T>> factory, TimeSpan ttl)
 {
+    var cached = await cache.GetStringAsync(key);
+    if (cached is not null) return Results.Content(cached, "application/json");
+
+    var data = await factory();
+    var json = JsonSerializer.Serialize(data);
+    await cache.SetStringAsync(key, json, new DistributedCacheEntryOptions
+    {
+        AbsoluteExpirationRelativeToNow = ttl
+    });
+    return Results.Content(json, "application/json");
+}
+
+app.MapGet("/api/provinces", async (AeiDbContext db, IDistributedCache cache) =>
+    await CachedJsonAsync(cache, "aei:provinces",
+        async () => await db.Provinces.OrderBy(p => p.Name).ToListAsync(),
+        TimeSpan.FromMinutes(30)));
+
+app.MapGet("/api/elections", async (AeiDbContext db, IDistributedCache cache) =>
+    await CachedJsonAsync(cache, "aei:elections",
+        async () => await db.Elections.OrderBy(e => e.Year).ToListAsync(),
+        TimeSpan.FromMinutes(30)));
+
+app.MapGet("/api/elections/{year}/results", async (int year, AeiDbContext db, IDistributedCache cache) =>
+{
+    var key = $"aei:results:{year}";
     var election = await db.Elections.FirstOrDefaultAsync(e => e.Year == year);
     if (election is null) return Results.NotFound();
-    var results = await db.OfficialResults
-        .Include(r => r.Candidate).ThenInclude(c => c!.Party)
-        .Include(r => r.Province)
-        .Where(r => r.ElectionId == election.Id)
-        .ToListAsync();
-    return Results.Ok(new { election, results });
+
+    return await CachedJsonAsync(cache, key, async () =>
+    {
+        var results = await db.OfficialResults
+            .Include(r => r.Candidate).ThenInclude(c => c!.Party)
+            .Include(r => r.Province)
+            .Where(r => r.ElectionId == election.Id)
+            .ToListAsync();
+        return new { election, results };
+    }, TimeSpan.FromMinutes(5));
 });
 
-app.MapGet("/api/social-platforms", async (AeiDbContext db) =>
-    Results.Ok(await db.SocialPlatforms.OrderBy(p => p.Name).ToListAsync()));
+app.MapGet("/api/social-platforms", async (AeiDbContext db, IDistributedCache cache) =>
+    await CachedJsonAsync(cache, "aei:social-platforms",
+        async () => await db.SocialPlatforms.OrderBy(p => p.Name).ToListAsync(),
+        TimeSpan.FromMinutes(30)));
 
 app.MapPost("/api/demo/publish", async (IPublishEndpoint bus, ITopicProducer<DemoEventMessage> kafka, CancellationToken ct) =>
 {
