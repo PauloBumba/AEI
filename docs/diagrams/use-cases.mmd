@@ -1,5 +1,5 @@
 %% Fonte canónica: docs/architecture/USE_CASES.md
-%% Gerado a partir do bloco mermaid — editar aqui e sincronizar com o doc.
+%% Gerado a partir dos blocos mermaid — editar aqui e sincronizar com o doc.
 
 flowchart LR
     subgraph Atores
@@ -18,6 +18,7 @@ flowchart LR
         UC5[Explorar geografia/painéis]
         UC6[Usar Research Desk]
         UC7[Acompanhar ciclo 2027]
+        UC15[Explorar sinais e previsões]
     end
 
     subgraph Administração - login obrigatório
@@ -28,13 +29,15 @@ flowchart LR
         UC12[Gerir utilizadores e permissões]
         UC13[Monitorizar sistema e IA]
         UC14[Consultar auditoria]
+        UC16[Gerir catálogo de monitorização]
+        UC17[Gerir coletores e execuções]
     end
 
-    V --> UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC7
-    AG --> UC8 & UC9 & UC10 & UC11 & UC12 & UC13 & UC14
+    V --> UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC7 & UC15
+    AG --> UC8 & UC9 & UC10 & UC11 & UC12 & UC13 & UC14 & UC16 & UC17
     OD --> UC8 & UC9 & UC10
     RC --> UC11
-    OT --> UC13
+    OT --> UC13 & UC17
 
 sequenceDiagram
     participant U as Visitante
@@ -82,3 +85,32 @@ sequenceDiagram
     IA-->>API: answer + citations + model_version
     API-->>FE: resposta
     FE-->>U: texto + citações clicáveis
+
+sequenceDiagram
+    participant SCH as Agendador (worker)
+    participant COL as Collector (FB/YT/X/TikTok)
+    participant API as Plataforma externa
+    participant K as Kafka aei.social.*
+    participant DB as PostgreSQL
+
+    SCH->>COL: run(target) — por fonte, fora da API HTTP
+    COL->>API: GET dados públicos (API oficial)
+    API-->>COL: itens + métricas
+    COL->>COL: normalizar SocialContent + dedup (ContentHash)
+    COL->>K: SocialContent.Collected.v1 (raw)
+    COL->>K: MetricsUpdated.v1 (periódico, fluxo separado)
+    Note over COL,K: falha → CollectionFailed.v1 + run-log
+
+sequenceDiagram
+    participant DATA as AttentionMetric (agregados)
+    participant HIST as Resultados oficiais + pesquisas
+    participant MODEL as Modelo calibrado (Python)
+    participant DB as PostgreSQL
+    participant PUB as /2027/previsoes
+
+    DATA->>MODEL: índice de atenção por entidade/território/janela
+    HIST->>MODEL: calibração (resultados 1992-2022 + PollingSurvey)
+    MODEL->>MODEL: backtesting (BacktestResult)
+    MODEL->>DB: PredictionRun + Estimates (ponto + limites) + Scenarios
+    PUB->>DB: lê estimativas ativas
+    Note over PUB: disclaimer + incerteza + track record — nunca "resultado oficial"

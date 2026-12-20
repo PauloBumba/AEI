@@ -1,10 +1,12 @@
 # AEI — Angola Election Intelligence
 
-Plataforma pública de **inteligência eleitoral e análise preditiva** sobre Angola — com foco no **ciclo eleitoral de 2027** — e enciclopédia histórica, política e eleitoral com inteligência territorial.
+> **Em resumo:** o AEI é a plataforma angolana que organiza e mede a inteligência do ciclo eleitoral de **2027** — junta resultados oficiais, história eleitoral e sinais das redes sociais, e transforma tudo em informação verificável e previsões **com incerteza declarada**. Aberta a todos, **sem login**.
 
-## O que o AEI faz
+Angola vai às urnas em 2027 e a conversa política migrou para as redes. O AEI existe para que essa conversa — e os dados oficiais — possam ser **acompanhadas, comparadas e questionadas com método**, por qualquer pessoa.
 
-O público pode, **sem criar conta**:
+## O que qualquer pessoa pode fazer
+
+Sem criar conta:
 
 1. **Acompanhar o ciclo eleitoral 2027** — preparação, registo eleitoral, candidatos, propostas, acontecimentos, votação e resultados.
 2. **Explorar sinais e previsões** — menções, sentimento e alcance por plataforma/região/candidato; estimativas de cenários com probabilidade e intervalo de incerteza (ADR 0009).
@@ -24,15 +26,31 @@ A administração (com login, por convite) gere eleições, resultados, document
 
 ## Arquitetura geral
 
-```
-Fontes públicas          Pipeline de dados              Inteligência                 Produto
-─────────────────        ──────────────────             ────────────                 ────────
-Redes sociais/APIs   →    Ingestão (workers+filas)   →   IA: RAG+embeddings       →   API REST (.NET 10)
-Notícias/RSS             Classificação (entidade/        + sentimento/temas            Frontend React
-CNE/documentos           sentimento/tema)                + modelo preditivo            Portal+Admin
-                         PostgreSQL (PostGIS+pgvector)   Ollama                          +/previsoes
-                         MinIO (documentos)              ────────────                 Research Desk
-                                                      Mensageria: RabbitMQ + MassTransit
+```mermaid
+flowchart LR
+    subgraph Fontes
+        F1[Redes sociais<br/>FB · TikTok · YouTube · X]
+        F2[Fontes oficiais<br/>CNE · Diário da República]
+        F3[Imprensa e documentos]
+    end
+
+    subgraph AEI
+        C[Coleta e validação] --> K{{Kafka<br/>eventos}}
+        K --> W[Workers<br/>entidades · sentimento · temas · território]
+        W --> IA[IA · Ollama] --> DB[(PostgreSQL<br/>PostGIS + pgvector)]
+        DB --> P[Motor preditivo<br/>atenção → cenários + incerteza]
+    end
+
+    subgraph Produto
+        PR[Portal público<br/>/2027 · /resultados · /previsoes]
+        RD[Research Desk]
+        AD[Administração]
+    end
+
+    F1 & F2 & F3 --> C
+    P --> PR
+    DB --> PR & RD
+    AD --> DB
 ```
 
 Arquitetura **dirigida a eventos e distribuída**: API .NET 10 + serviço Python de IA + frontend React, PostgreSQL como fonte durável, **Kafka para streaming de eventos** e **RabbitMQ para filas de tarefas — ambos via MassTransit**. Clean Architecture + DDD + CQRS — ver [docs/architecture/PLATFORM_ARCHITECTURE.md](docs/architecture/PLATFORM_ARCHITECTURE.md), [docs/architecture/EVENT_DRIVEN_ARCHITECTURE.md](docs/architecture/EVENT_DRIVEN_ARCHITECTURE.md) e [docs/architecture/DDD_CQRS_CLEAN.md](docs/architecture/DDD_CQRS_CLEAN.md).
