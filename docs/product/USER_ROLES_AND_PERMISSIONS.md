@@ -1,5 +1,7 @@
 # AEI — Papéis e Permissões de Utilizadores
 
+> **Escopo: exclusivamente utilizadores administrativos.** Não existem contas públicas, visitantes registados ou área pessoal — ver a regra canónica em `ACCESS_CONTROL_POLICY.md` §0.
+>
 > Base: `ACCESS_CONTROL_POLICY.md` + `FUNCTIONAL_SPECIFICATION.md` v1.2 §3.3/§9. **Não existem contas públicas** — só utilizadores administrativos.
 
 ## 1. Autenticação administrativa

@@ -2,6 +2,18 @@
 
 > Base funcional: `FUNCTIONAL_SPECIFICATION.md` v1.2 §2–§3.3, §9.
 
+## 0. Regra de acesso (canónica — vale para todos os documentos)
+
+- **Não existe cadastro público.**
+- **Não existe login para visitantes.**
+- **Não existe perfil pessoal obrigatório.**
+- **Não existe área pessoal no MVP.**
+- **Nenhuma página pública pode redirecionar para login.**
+- O backend permite **acesso público de leitura** às informações autorizadas/publicadas.
+- **Apenas operações administrativas exigem autenticação e autorização** — acesso por convite.
+
+Esta regra aplica-se a toda a documentação, especificações, contratos de API e implementação futura.
+
 ## 1. Dois ambientes
 
 | Ambiente | Acesso | Notas |
