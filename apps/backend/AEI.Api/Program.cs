@@ -179,6 +179,21 @@ app.MapGet("/api/predictions/latest", async (AeiDbContext db) =>
     return Results.Ok(new { run, estimates, scenarios });
 });
 
+// Sondagens — âncora de calibração das previsões
+app.MapGet("/api/polls", async (AeiDbContext db, IDistributedCache cache) =>
+    await CachedJsonAsync(cache, "aei:polls",
+        async () => await db.PollingSurveys
+            .OrderByDescending(s => s.FieldworkEnd)
+            .Select(s => new {
+                s.Id, s.Pollster, s.FieldworkStart, s.FieldworkEnd, s.SampleSize,
+                s.Methodology, s.SourceReference,
+                results = s.Results.Select(r => new {
+                    r.Id, r.Percentage, r.MarginOfError,
+                    candidate = r.Candidate != null ? r.Candidate.FullName : null,
+                }).ToList(),
+            }).ToListAsync(),
+        TimeSpan.FromMinutes(15)));
+
 // Providers de IA — admin vê a cadeia de fallback configurada
 app.MapGet("/api/ai/providers", async (AeiDbContext db, IDistributedCache cache) =>
     await CachedJsonAsync(cache, "aei:ai-providers",
