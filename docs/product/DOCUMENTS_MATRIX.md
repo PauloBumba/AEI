@@ -29,6 +29,7 @@
 | ARCHITECTURE | Arquitetura oficial | `docs/architecture/PLATFORM_ARCHITECTURE.md` (consolidada) + `DDD_CQRS_CLEAN.md` + `USE_CASES.md` + `ERD.md` | ✅ consolidada em PLATFORM_ARCHITECTURE.md; OVERVIEW/DISTRIBUTED detalham | P1 |
 | ROADMAP.md | Roadmap | `docs/roadmap/` | ✅ | P0 |
 | TESTING_STRATEGY.md | Estratégia de testes | `docs/product/` | ✅ criado Fase 2 | P1 |
+| RUNBOOK.md | Operação, backup/restauro, incidentes, homologação | `docs/operations/` | ✅ criado | P0 |
 | CHANGELOG.md | Histórico | `CHANGELOG.md` | ✅ | P0 |
 | docs/adr/* | Decisões | `docs/adr/` | ✅ 10 ADRs reconciliados | P0 |
 | docs/auditoria/* | Auditorias | `docs/auditoria/` | ✅ | — |
