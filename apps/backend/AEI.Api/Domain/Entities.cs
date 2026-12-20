@@ -687,3 +687,20 @@ public class PublicationStatusRecord
     public string? ChangedBy { get; set; }
     public DateTime ChangedAt { get; set; } = DateTime.UtcNow;
 }
+
+// Providers de IA configuráveis pelo admin — cadeia de fallback por Priority
+public class AiProvider
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";            // devin-swe2-dev|ollama-local|gemini-2.0-flash|...
+    public string Kind { get; set; } = "";            // manual|local|cloud
+    public string? Endpoint { get; set; }             // url do modelo local/cloud
+    public string? Model { get; set; }                // nome do modelo
+    public string? SecretRef { get; set; }            // referência ao segredo (NUNCA a key em claro)
+    public int Priority { get; set; } = 100;          // menor = tenta primeiro (fallback chain)
+    public bool Enabled { get; set; } = true;
+    public long? MonthlyTokenBudget { get; set; }     // limite mensal de tokens
+    public long TokensUsedThisMonth { get; set; }
+    public string? LastError { get; set; }            // último erro de chamada (diagnóstico)
+    public DateTime? LastUsedAt { get; set; }
+}

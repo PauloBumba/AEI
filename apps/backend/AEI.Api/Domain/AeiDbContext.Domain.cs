@@ -57,6 +57,9 @@ public partial class AeiDbContext
     public DbSet<AdminUser> AdminUsers => Set<AdminUser>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
+    // Providers de IA (admin configura; fallback por Priority)
+    public DbSet<AiProvider> AiProviders => Set<AiProvider>();
+
     // Mensageria
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();

@@ -7,6 +7,11 @@ type Attention = {
   TotalEngagement: number; SentimentScore: number | null;
   WindowStart: string;
 };
+type AiProvider = {
+  Name: string; Kind: string; Model: string | null; Priority: number;
+  Enabled: boolean; MonthlyTokenBudget: number | null; TokensUsedThisMonth: number;
+  LastError: string | null; LastUsedAt: string | null;
+};
 type Pipeline = {
   publications: number; analyses: number; entityLinks: number;
   recentRuns: { Id: number; Platform: string; Status: string; StartedAt: string }[];
@@ -24,6 +29,7 @@ export default function Dashboard() {
   const [attention, setAttention] = useState<Attention[]>([]);
   const [pipeline, setPipeline] = useState<Pipeline | null>(null);
   const [results, setResults] = useState<{ election: { Year: number }; results: ElectionResult[] } | null>(null);
+  const [providers, setProviders] = useState<AiProvider[]>([]);
   const [err, setErr] = useState("");
 
   const load = async () => {
@@ -31,14 +37,15 @@ export default function Dashboard() {
       try { const r = await fetch(`${API}${path}`); return r.ok ? await r.json() : null; }
       catch { return null; }
     };
-    const [a, p, r] = await Promise.all([
+    const [a, p, r, ai] = await Promise.all([
       get<Attention[]>("/api/signals/attention"),
       get<Pipeline>("/api/pipeline/status"),
       get<typeof results>("/api/elections/2022/results"),
+      get<AiProvider[]>("/api/ai/providers"),
     ]);
     if (!a && !p && !r) setErr("API offline — verifique localhost:5000");
     else setErr("");
-    setAttention(a ?? []); setPipeline(p); setResults(r);
+    setAttention(a ?? []); setPipeline(p); setResults(r); setProviders(ai ?? []);
   };
 
   useEffect(() => {
@@ -99,6 +106,26 @@ export default function Dashboard() {
           </tr>))}
         </tbody>
       </table>
+
+      {/* Providers de IA — cadeia de fallback */}
+      <h2>Inteligência artificial — providers e fallback</h2>
+      <table style={{ borderCollapse: "collapse", marginBottom: "2rem", minWidth: 640 }}>
+        <thead><tr>{["#", "Provider", "Tipo", "Modelo", "Tokens/mês", "Estado", "Último erro"].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
+        <tbody>{providers.map(pr => (
+          <tr key={pr.Name}>
+            <td style={td}>{pr.Priority}</td>
+            <td style={td}><strong>{pr.Name}</strong></td>
+            <td style={td}>{pr.Kind}</td>
+            <td style={td}>{pr.Model ?? "—"}</td>
+            <td style={td}>{pr.MonthlyTokenBudget ? fmt(pr.MonthlyTokenBudget) : "∞"}</td>
+            <td style={{ ...td, color: pr.Enabled ? "#3fb950" : "#8b93a1" }}>{pr.Enabled ? "ativo" : "desligado"}</td>
+            <td style={{ ...td, color: "#ff7b72", fontSize: "0.8rem" }}>{pr.LastError ?? "—"}</td>
+          </tr>))}
+        </tbody>
+      </table>
+      <p style={{ color: "#8b93a1", fontSize: "0.85rem", marginTop: -"1rem", marginBottom: "2rem" }}>
+        Ordem de tentativa = Priority (menor primeiro). Se tokens acabam ou o provider falha → cai automaticamente para o próximo.
+      </p>
 
       {/* Resultados oficiais 2022 */}
       {results && (

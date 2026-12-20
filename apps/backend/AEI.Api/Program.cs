@@ -159,6 +159,12 @@ app.MapGet("/api/pipeline/status", async (AeiDbContext db) =>
     return Results.Ok(new { publications = pubs, analyses, entityLinks = links, recentRuns = runs });
 });
 
+// Providers de IA — admin vê a cadeia de fallback configurada
+app.MapGet("/api/ai/providers", async (AeiDbContext db, IDistributedCache cache) =>
+    await CachedJsonAsync(cache, "aei:ai-providers",
+        async () => await db.AiProviders.OrderBy(p => p.Priority).ToListAsync(),
+        TimeSpan.FromMinutes(1)));
+
 app.MapPost("/api/demo/publish", async (IPublishEndpoint bus, ITopicProducer<DemoEventMessage> kafka, CancellationToken ct) =>
 {
     var msg = new DemoTaskMessage
