@@ -6,9 +6,9 @@
 
 ## 1. Visão e objetivos
 
-O **AEI — Angola Election Intelligence** é uma **enciclopédia histórica, política e eleitoral de Angola**, com inteligência territorial e memória pública — não apenas um portal de resultados.
+O **AEI — Angola Election Intelligence** é uma **plataforma de inteligência eleitoral e análise preditiva** para Angola — com foco no ciclo eleitoral de 2027 — e, em simultâneo, uma enciclopédia histórica, política e eleitoral com inteligência territorial e memória pública.
 
-**Foco estratégico (v1.3):** o produto prioritário é o **AEI 2027 — Central de Acompanhamento do Ciclo Eleitoral**, preparado para as Eleições Gerais de Angola de 2027 (data a definir por convocação oficial; registo eleitoral até 31/03/2027; votação preferencialmente na 2ª quinzena de agosto). A história eleitoral (1992–2022) é a base, não o fim. Especificação do módulo: [ELECTION_2027_SPEC.md](ELECTION_2027_SPEC.md).
+**Foco estratégico (v1.4):** o produto prioritário é o **AEI 2027 — Central de Acompanhamento e Inteligência do Ciclo Eleitoral**: coleta de sinais públicos (redes sociais, notícias, fontes oficiais), processamento por IA e **estimativas de cenários com incerteza** (ADR 0009 reativado). A história eleitoral (1992–2022) e os resultados oficiais são a base e a âncora de calibração. Especificação do módulo: [ELECTION_2027_SPEC.md](ELECTION_2027_SPEC.md).
 
 Três dimensões (v1.2):
 
@@ -18,7 +18,7 @@ Três dimensões (v1.2):
 
 Qualquer pessoa — mesmo sem conhecimento político — deve conseguir entrar e aprender. Toda informação biográfica/histórica exige fonte, data, contexto e verificação; **o AEI nunca escreve biografias inventadas por IA**.
 
-**O que o AEI não é:** um chatbot, um portal de resultados isolado, ou uma máquina de previsões. É uma infraestrutura de conhecimento eleitoral.
+**O que o AEI não é:** um chatbot, um portal de resultados isolado, ou uma fonte de certezas — é uma infraestrutura de conhecimento e inteligência eleitoral que **estima cenários com incerteza declarada**. Previsões nunca se apresentam como resultados oficiais.
 
 ## 1.1 As oito áreas do portal
 
@@ -47,6 +47,7 @@ Papéis por **permissões configuráveis**, verificadas no backend — nunca só
 | **Geografia** | Províncias, municípios, comunas e localidades — vigência histórica, PostGIS; base da inteligência territorial |
 | **Memória** | Acontecimentos, arquivos, documentos, discursos, "Memória Política e Institucional" |
 | **Indicadores** | Dashboards, comparações e análise territorial; **dois rankings independentes**: mais votado (oficial) vs. mais mencionado (atenção pública) |
+| **Sinais e Previsões** | Coleta de publicações públicas, classificação IA, atenção por plataforma/região, estimativas de cenários com incerteza (ADR 0009) |
 | **Research Desk** | IA para pesquisa e investigação (público, com limites) |
 | **Administração** | Gestão, validação e publicação |
 
@@ -103,7 +104,7 @@ Governança: AdminUser, Role, Permission, AuditLog, PublicationStatus, Validatio
 ## 7. Regras de neutralidade e confiabilidade
 
 1. **Separação de evidências**: resultado oficial ≠ pesquisa representativa ≠ pesquisa voluntária ≠ observação social ≠ análise de IA. Nunca misturar.
-2. **Dois rankings independentes**: "mais votado" (dados oficiais) e "mais mencionado" (atenção pública) nunca se combinam; menção não é voto nem intenção.
+2. **Dois rankings independentes**: "mais votado" (dados oficiais) e "mais mencionado" (atenção pública) nunca se combinam; menção não é voto — a conversão em estimativa exige modelo calibrado (ADR 0009).
 3. **Localização só com evidência**: menção sem prova territorial fica "localização desconhecida" — nunca inferida.
 4. **Nenhum número inventado**: indicadores sem dados mostram "em preparação"; resultados exigem fonte + validação.
 5. **Ausência de dados ≠ zero**: distinguir "sem dados" de "zero votos".
@@ -137,13 +138,13 @@ Governança: AdminUser, Role, Permission, AuditLog, PublicationStatus, Validatio
 
 **Pendente (ADRs propostos):**
 - 0001 Stack e broker (Kafka vs. RabbitMQ) — **Kafka adiado para pós-MVP**
-- 0003 Fontes de dados — pós-MVP
+- 0003 Fontes de dados — **aceite (revisto v1.3)**: redes sociais = fonte primária
 - 0004 Modelo de dados físico
-- 0005 IA distribuída — MVP usa RAG simples primeiro
+- 0005 IA distribuída — MVP usa RAG + análise de sinais local (Ollama)
 - 0006 Resiliência
 - 0007 Privacidade/editorial
 - 0008 Kubernetes — adiado
-- 0009 Modelo preditivo — pós-MVP
+- 0009 Modelo preditivo — **ACEITE (reativado v1.3)**: estimativas com incerteza, calibração e backtesting
 
 ## 10. Ciclo de trabalho acordado
 

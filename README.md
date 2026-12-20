@@ -1,23 +1,24 @@
 # AEI — Angola Election Intelligence
 
-Plataforma pública de **inteligência eleitoral, informação histórica e investigação política baseada em dados** sobre Angola — com foco no **ciclo eleitoral de 2027**.
+Plataforma pública de **inteligência eleitoral e análise preditiva** sobre Angola — com foco no **ciclo eleitoral de 2027** — e enciclopédia histórica, política e eleitoral com inteligência territorial.
 
 ## O que o AEI faz
 
 O público pode, **sem criar conta**:
 
 1. **Acompanhar o ciclo eleitoral 2027** — preparação, registo eleitoral, candidatos, propostas, acontecimentos, votação e resultados.
-2. **Consultar a história eleitoral** — eleições de 1992 a 2022, com contexto, fontes e lacunas declaradas.
-3. **Explorar resultados** — por eleição, partido, província e município, sempre com fonte e estado de validação.
-4. **Conhecer partidos e candidatos** — biografias, trajetórias, programas e declarações documentados.
-5. **Investigar com geografia** — painéis por território com a divisão administrativa vigente em cada época.
-6. **Usar o AI Research Desk** — perguntas em linguagem natural com citações verificáveis, limites de uso e indicação de incerteza.
+2. **Explorar sinais e previsões** — menções, sentimento e alcance por plataforma/região/candidato; estimativas de cenários com probabilidade e intervalo de incerteza (ADR 0009).
+3. **Consultar a história eleitoral** — eleições de 1992 a 2022, com contexto, fontes e lacunas declaradas.
+4. **Explorar resultados** — por eleição, partido, província e município, sempre com fonte e estado de validação.
+5. **Conhecer partidos e candidatos** — biografias, trajetórias, programas e declarações documentados.
+6. **Investigar com geografia** — painéis por território com a divisão administrativa vigente em cada época.
+7. **Usar o AI Research Desk** — perguntas em linguagem natural com citações verificáveis, limites de uso e indicação de incerteza.
 
 A administração (com login, por convite) gere eleições, resultados, documentos, fontes, utilizadores e auditoria.
 
-> **Fora do MVP:** monitoramento de redes sociais, análise de sentimento, modelos preditivos e previsões eleitorais — o AEI **não prevê vencedores**. Ver [docs/product/MVP_SCOPE.md](docs/product/MVP_SCOPE.md) e ADR 0009 (suspenso).
+> **Fora do MVP:** cluster Kubernetes, processamento distribuído em múltiplas máquinas, pesquisas próprias com amostragem. A coleta de redes sociais, análise de sinais e **estimativas preditivas fazem parte do produto** — ver [docs/product/MVP_SCOPE.md](docs/product/MVP_SCOPE.md) e [ADR 0009](docs/adr/0009-modelo-preditivo.md).
 
-**Princípio editorial:** resultados oficiais, pesquisas, observações públicas e análises de IA são categorias separadas — nunca misturadas. Nenhum número é publicado sem validação e fonte. Menções em redes sociais nunca são apresentadas como intenção de voto.
+**Regra metodológica:** menções, sentimento e intenção de voto não são a mesma coisa — estimativas são calibradas, apresentam incerteza e nunca se apresentam como resultado oficial. Resultados oficiais, pesquisas, observações sociais e análises de IA são categorias separadas — nunca misturadas.
 
 > **Estado atual:** documentação e arquitetura **completas**; nenhuma funcionalidade implementada. Próximo passo: Entrega 1 (fundação). Ver [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
@@ -26,11 +27,12 @@ A administração (com login, por convite) gere eleições, resultados, document
 ```
 Fontes públicas          Pipeline de dados              Inteligência                 Produto
 ─────────────────        ──────────────────             ────────────                 ────────
-CNE / atos oficiais →    Ingestão manual+assistida →   RAG + embeddings          →   API REST (.NET)
-Imprensa/documentos      Validação editorial             (pgvector + LLM local)       Frontend React
-Partidos/documentos      PostgreSQL (PostGIS+pgvector)   Ollama                        Portal + Admin
+Redes sociais/APIs   →    Ingestão (workers+filas)   →   IA: RAG+embeddings       →   API REST (.NET 10)
+Notícias/RSS             Classificação (entidade/        + sentimento/temas            Frontend React
+CNE/documentos           sentimento/tema)                + modelo preditivo            Portal+Admin
+                         PostgreSQL (PostGIS+pgvector)   Ollama                          +/previsoes
                          MinIO (documentos)              ────────────                 Research Desk
-                                                      Mensageria: RabbitMQ (se justificado)
+                                                      Mensageria: RabbitMQ + MassTransit
 ```
 
 O MVP é um **monólito modular**: API .NET + serviço Python de IA + frontend React, com PostgreSQL como fonte única de verdade. Clean Architecture + DDD + CQRS — ver [docs/architecture/DDD_CQRS_CLEAN.md](docs/architecture/DDD_CQRS_CLEAN.md) e [docs/architecture/PLATFORM_ARCHITECTURE.md](docs/architecture/PLATFORM_ARCHITECTURE.md).
@@ -112,9 +114,11 @@ Diagrama completo e fluxos em [docs/architecture/USE_CASES.md](docs/architecture
 | 4 | Dashboards | Não iniciado |
 | 5 | Research Desk (RAG) | Não iniciado |
 | 6 | Administração | Não iniciado |
-| 7 | Homologação e publicação | Não iniciado |
+| 7 | Coleta e sinais (conectores, classificação IA, atenção) | Não iniciado |
+| 8 | Previsões (índice de atenção v1, estimativas com incerteza) | Não iniciado |
+| 9 | Homologação e publicação | Não iniciado |
 
-Pós-MVP: ingestão de redes sociais, Kafka, microsserviços, Kubernetes, modelo preditivo — direção em [docs/architecture/DISTRIBUTED_ARCHITECTURE.md](docs/architecture/DISTRIBUTED_ARCHITECTURE.md).
+Pós-MVP: Kafka, microsserviços, Kubernetes, detetor de bots, modelo estatístico completo — direção em [docs/architecture/DISTRIBUTED_ARCHITECTURE.md](docs/architecture/DISTRIBUTED_ARCHITECTURE.md).
 
 ## Segurança, ética e fontes de dados
 

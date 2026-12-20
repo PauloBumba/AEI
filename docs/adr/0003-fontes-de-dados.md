@@ -1,6 +1,6 @@
 # ADR 0003 — Fontes de dados e viabilidade por rede social
 
-- **Estado:** Proposto — **reposicionado em 2026-12-19** (Fase 1): monitoramento de redes fica **pós-MVP** e reorientado como *coleta de informações públicas, acontecimentos, declarações e indicadores de atenção pública* — nunca como indicador de resultado eleitoral. Prioridade atual: fontes oficiais (CNE) e documentos — ver `../product/CONTENT_COLLECTION_PLAN.md`.
+- **Estado:** Aceite — **revisto em 2026-12-19 (v1.3)**: redes sociais e internet passam a ser **fonte primária** do AEI (plataforma preditiva 2027). A coleta é parte do produto desde a arquitetura — conectores com `terms_reviewed`/`approval_status`; fonte sem aprovação documentada não vai para produção. Fontes oficiais/documentos continuam como âncora de calibração. Ver `../product/CONTENT_COLLECTION_PLAN.md`.
 - **Data:** 2026-12-19
 - **Decisores:** Paulo
 

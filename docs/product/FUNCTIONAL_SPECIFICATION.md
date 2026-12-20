@@ -1,34 +1,33 @@
 # AEI — Especificação Funcional do Produto e Escopo do MVP
 
-**Versão:** 1.2
-**Estado:** Especificação funcional ajustada — aprovada como referência
-**Produto:** Plataforma pública de inteligência eleitoral, história e memória política de Angola
+**Versão:** 1.3
+**Estado:** Especificação funcional atualizada — nova direção preditiva aprovada em 2026-12-19
+**Produto:** Plataforma pública de inteligência eleitoral preditiva, história e memória política de Angola — foco no ciclo eleitoral de 2027
 
 ---
 
 # 1. Visão do produto
 
-O Angola Election Intelligence (AEI) é uma plataforma pública de informação, inteligência eleitoral, pesquisa e visualização de dados sobre Angola.
+O Angola Election Intelligence (AEI) é uma plataforma pública de **inteligência eleitoral e análise preditiva** sobre Angola, com foco no ciclo eleitoral de 2027.
 
-Seu objetivo é reunir informações eleitorais históricas, resultados, partidos, candidatos, documentos, acontecimentos políticos, indicadores e ferramentas de pesquisa assistida por inteligência artificial.
+Seu objetivo é **analisar informações públicas da internet e das redes sociais** — combinadas com fontes oficiais, notícias, documentos e a base histórica — para estudar a opinião pública, a atenção territorial e **estimar cenários de resultados eleitorais**, sempre com metodologia, incerteza declarada e validação.
 
-O AEI será uma plataforma aberta. O visitante poderá consultar as informações e utilizar o Research Desk sem precisar criar uma conta.
+O AEI será uma plataforma aberta. O visitante poderá consultar as informações, as estimativas e utilizar o Research Desk sem precisar criar uma conta.
 
 **A única área que exigirá autenticação será a Administração.**
 
-## 1.2 Dimensão do produto (v1.2)
+## 1.2 Dimensão do produto (v1.3)
 
-O AEI não é apenas um portal de resultados eleitorais. É uma **enciclopédia histórica, política e eleitoral de Angola**, com inteligência territorial e memória pública.
+O AEI tem quatro capacidades centrais:
 
-Três dimensões:
+1. **Coleta** — redes sociais e plataformas públicas, notícias e portais da internet, comunicados oficiais, discursos/entrevistas/declarações, documentos de partidos e candidatos.
+2. **Processamento por IA** — classificação por plataforma, identificação de candidatos/partidos, análise de temas e acontecimentos, sentimento e posicionamento, análise temporal e territorial (com evidência), deteção de tendências de atenção pública.
+3. **Inteligência territorial e eleitoral** — análise por província e município, comparação entre candidatos, evolução de menções, distribuição de temas/narrativas, indicadores de atenção por plataforma.
+4. **Análise preditiva** — modelos estatísticos e de machine learning, cenários e estimativas com probabilidades e intervalos de incerteza, comparação com resultados oficiais, backtesting com eleições anteriores.
 
-1. **Conhecer** — aprender a história de Angola, pessoas, partidos, instituições e acontecimentos.
-2. **Investigar** — explorar eleições, resultados, territórios, documentos e relações históricas.
-3. **Compreender** — dados, painéis e IA para pesquisar e comparar com fontes verificáveis.
+E mantém a dimensão enciclopédica: é também uma **enciclopédia histórica, política e eleitoral de Angola** — a base de conhecimento e a âncora de calibração das estimativas.
 
-Mesmo quem não entende de política deve conseguir entrar e aprender. Toda informação biográfica ou histórica exige **fonte, data, contexto e estado de verificação** — o AEI nunca escreve biografias inventadas por IA.
-
-## 1.3 As oito áreas do portal (v1.2)
+## 1.3 As nove áreas do portal (v1.3)
 
 1. **História de Angola** — história política, institucional e eleitoral.
 2. **Pessoas e lideranças** — biografias, trajetórias, cargos e legado documentado.
@@ -37,7 +36,8 @@ Mesmo quem não entende de política deve conseguir entrar e aprender. Toda info
 5. **Geografia política** — províncias, municípios, comunas e realidade territorial.
 6. **Acontecimentos e memória** — cronologia, acontecimentos, documentos e arquivos históricos.
 7. **Dados e inteligência** — dashboards, indicadores, comparações e análise territorial.
-8. **AI Research Desk** — perguntas sobre história, pessoas, eleições, documentos e dados.
+8. **Previsões e sinais** — estimativas do ciclo 2027, atenção pública, cenários e incerteza.
+9. **AI Research Desk** — perguntas sobre história, pessoas, eleições, documentos, dados e estimativas.
 
 ## 1.1 Princípios
 
@@ -123,6 +123,10 @@ Rotas:
 - `/geografia`
 - `/pesquisas`
 - `/indicadores`
+- `/previsoes`
+- `/2027`
+- `/2027/sinais`
+- `/2027/previsoes`
 - `/fontes`
 - `/metodologia`
 - `/sobre`
@@ -186,6 +190,9 @@ Rotas:
 - `/admin/fontes`
 - `/admin/geografia`
 - `/admin/conectores`
+- `/admin/coleta`
+- `/admin/previsoes`
+- `/admin/modelos`
 - `/admin/monitoramento`
 - `/admin/processamento`
 - `/admin/ia`
@@ -411,8 +418,9 @@ Cada território tem painel próprio com:
 - Comparação com eleições anteriores.
 - Municípios com resultados publicados.
 - Distribuição territorial dos votos.
-- **Candidatos mais mencionados nas fontes monitoradas** (pós-MVP).
-- Evolução das menções públicas ao longo do tempo (pós-MVP).
+- **Candidatos mais mencionados nas fontes monitoradas**.
+- Evolução das menções públicas ao longo do tempo.
+- Estimativas preditivas do território (quando o modelo cobrir o nível).
 
 ## 5A.3 Dois rankings independentes — regra fundamental
 
@@ -448,7 +456,8 @@ Filtros partilhados e encadeados: província → município (atualiza automatica
 | Candidatos | Desempenho eleitoral + presença em fontes |
 | Partidos | Votos, evolução, distribuição territorial |
 | Histórico | Comparação entre eleições |
-| Atenção pública | Menções, assuntos, evolução de visibilidade |
+| Atenção pública | Menções, assuntos, evolução de visibilidade por plataforma/região |
+| Previsões | Estimativas do ciclo 2027 com probabilidade e intervalo de incerteza |
 
 Todos partilham filtros de período, eleição, território, partido e candidato.
 
@@ -543,6 +552,47 @@ Camada de memória pública que reúne:
 
 **Regra:** o "legado" não é um selo de aprovação do AEI — é uma coleção de factos, iniciativas, decisões, documentos e interpretações identificadas, permitindo que o visitante compreenda diferentes perspetivas.
 
+# 5E. Análise preditiva e sinais públicos (v1.3)
+
+> O AEI estima cenários de resultados do ciclo 2027 a partir de sinais públicos — **sempre como estimativa do AEI, nunca como resultado oficial**. Metodologia completa em `docs/adr/0009-modelo-preditivo.md`.
+
+## 5E.1 Fontes de sinais
+
+- **Redes sociais e plataformas públicas** — publicações, menções, partilhas, comentários (conforme APIs e termos de cada plataforma).
+- **Notícias e portais da internet** — cobertura mediática, temas, enquadramento.
+- **Fontes oficiais e documentos** — comunicados, debates, programas (contexto e âncora).
+
+Filtros obrigatórios por: **plataforma, candidato, partido, período e região** (região só com evidência territorial).
+
+## 5E.2 Sinais calculados
+
+Por entidade × território × período:
+
+- Volume de menções (deduplicado).
+- Sentimento líquido (positivas − negativas).
+- Alcance/engagement (partilhas, reações — proxy de intensidade).
+- Temas e narrativas dominantes.
+- Velocidade de propagação (momentum).
+- Distribuição territorial das menções (só com evidência).
+
+Cada sinal regista `model_version`, fonte e período.
+
+## 5E.3 Estimativas e cenários
+
+- **Estimativa pontual + intervalo de confiança** por candidato/partido (e território quando o modelo cobrir).
+- **Cenários** (ex.: base, otimista, pessimista) com probabilidades.
+- **Comparação com resultados oficiais** quando existirem.
+- **Backtesting** com eleições anteriores — limitações de dados históricos declaradas.
+
+## 5E.4 Regras de apresentação (obrigatórias)
+
+1. Toda previsão exibe **metodologia, data do modelo, intervalo de incerteza e fontes**.
+2. Previsão **nunca** é apresentada como resultado oficial nem como certeza.
+3. Menções/sentimento **nunca** são convertidos diretamente em intenção de voto sem calibração documentada.
+4. Incerteza alta é mostrada como incerteza — "dados insuficientes" é um resultado válido.
+5. Histórico de **acertos e falhas** das estimativas é público.
+6. Localização de publicação **não** implica localização do autor — sem evidência, território = desconhecido.
+
 # 6. Administração
 
 ## 6.1 Gestão eleitoral
@@ -575,6 +625,22 @@ Camada de memória pública que reúne:
 - Consultar atualizações.
 - Desativar fontes.
 - Registrar falhas.
+
+## 6.3A Gestão de coleta e sinais
+
+- Cadastrar conectores de coleta (plataformas, notícias, RSS, APIs oficiais).
+- Definir termos de acesso e aprovações por fonte (`terms_reviewed`, `approval_status`).
+- Monitorar recolhas: volume, erros, falhas, cobertura por plataforma/região.
+- Consultar publicações recolhidas e sua classificação (entidade, tema, sentimento).
+- Gerir reprocessamento por `model_version`.
+
+## 6.3B Gestão de previsões e modelos
+
+- Cadastrar `PredictionModel` (versão, tipo, parâmetros, período de treino).
+- Executar/gerar `PredictionRun` (previsão datada, com intervalos de incerteza).
+- Publicar/retirar estimativas — sempre com metodologia e incerteza.
+- Registar `BacktestResult` (comparação com resultados oficiais).
+- Consultar histórico de acertos/falhas.
 
 ## 6.4 Gestão administrativa
 
@@ -666,18 +732,15 @@ Entregar uma primeira versão pública confiável para consulta da história ele
 - Área pessoal.
 - Histórico pessoal de pesquisas.
 - Favoritos e coleções privadas.
-- Monitoramento massivo de redes sociais.
-- Análise de sentimento em escala nacional.
-- Detecção avançada de bots.
-- Previsões eleitorais.
 - Cluster Kubernetes.
 - Processamento distribuído em múltiplas máquinas.
 - Pesquisas próprias com amostragem nacional.
 - Relatórios automatizados avançados.
+- Detecção de bots em escala (avaliação posterior — ver ADR 0009 riscos).
 
-Essas funcionalidades poderão ser avaliadas nas próximas fases.
+> **Nota v1.3:** a coleta de redes sociais, a análise de sinais e as **estimativas preditivas passam a fazer parte do produto** (ver §5E). A profundidade depende da disponibilidade de APIs e aprovações — mas a arquitetura e o modelo de dados já as preveem desde a Entrega 1. O que permanece fora: Kubernetes, cluster, amostragem própria.
 
-> **Nota v1.2:** a dimensão enciclopédica (biografias, história política, páginas de partido detalhadas, inteligência territorial completa) **expande o produto face à v1.1**. O MVP mantém o núcleo (portal + resultados + documentos + Research Desk + admin); a profundidade enciclopédica e os painéis territoriais avançados entram por fases — ver `MVP_SCOPE.md`. O modelo de dados já deve prever essas entidades para não bloquear evolução.
+> **Nota v1.2:** a dimensão enciclopédica (biografias, história política, páginas de partido detalhadas, inteligência territorial completa) expande o produto. O MVP mantém o núcleo confiável; a profundidade enciclopédica entra por fases — ver `MVP_SCOPE.md`.
 
 # 8. Modelo de dados funcional
 
@@ -727,11 +790,21 @@ Entidades de referência:
 - ResearchCitation
 - AnonymousUsageRecord
 
-**Menções/atenção pública** (pós-MVP)
-- PublicMention (menção a entidade em fonte autorizada)
-- MentionSource (notícia, YouTube, página pública)
-- MentionTerritoryLink (associação a território **somente com evidência**)
-- TopicAssociation (assuntos associados)
+**Menções/sinais públicos** (v1.3)
+- SocialPlatform (Facebook, X, TikTok, YouTube, notícias, web)
+- SocialPublication (publicação coletada: texto, url, data, plataforma, métricas públicas)
+- PublicationEntityLink (publicação ↔ Person/Party/Topic — classificação IA)
+- ContentAnalysis (sentimento, temas, posicionamento — com `model_version`)
+- AttentionMetric (agregado: menções/sentimento/alcance por entidade×território×período)
+- MentionTerritoryLink (território só com evidência)
+
+**Preditivo** (v1.3)
+- PredictionModel (versão, tipo, parâmetros, treino)
+- PredictionRun (estimativa datada por entidade/território)
+- PredictionEstimate (valor + intervalo de confiança + probabilidade)
+- PredictionScenario (cenários base/otimista/pessimista)
+- BacktestResult (comparação estimativa vs. resultado oficial)
+- PollingSurvey (pesquisas públicas — âncora de calibração, com metodologia)
 
 **Governança**
 - AdminUser
@@ -802,7 +875,10 @@ O backend deverá separar explicitamente endpoints públicos e administrativos.
 14. As ações administrativas são auditadas.
 15. Permissões são verificadas no backend.
 16. Testes e restauração de backup são homologados.
-17. Nenhuma informação fictícia é apresentada como fato eleitoral.
+17. Nenhuma informação fictícia é apresentada como facto eleitoral.
+18. Estimativas preditivas (quando existirem) exibem metodologia, incerteza e data do modelo — nunca apresentadas como resultado oficial.
+19. Sinais públicos (menções, sentimento, alcance) são filtráveis por plataforma, candidato, partido, período e região — região só com evidência.
+20. Toda coleta regista fonte, termos de acesso e estado de aprovação.
 
 # 12. Documentação oficial
 
@@ -828,10 +904,10 @@ O backend deverá separar explicitamente endpoints públicos e administrativos.
 
 # 13. Definição final do produto
 
-O AEI será uma plataforma de acesso público, sem cadastro ou login para visitantes.
+O AEI será uma plataforma pública de **inteligência eleitoral e análise preditiva** para Angola — com foco no ciclo eleitoral de 2027 — sem cadastro ou login para visitantes.
 
-Qualquer pessoa poderá consultar a história eleitoral de Angola, resultados, partidos, candidatos, documentos, fontes e dashboards, além de utilizar o AI Research Desk com limites de utilização.
+Qualquer pessoa poderá consultar a história eleitoral de Angola, resultados, partidos, candidatos, documentos, fontes e dashboards; explorar os **sinais de atenção pública** (menções, sentimento, alcance por plataforma/região); consultar as **estimativas preditivas** com metodologia e incerteza; e utilizar o AI Research Desk com limites de utilização.
 
 Somente a Administração será protegida por autenticação, com acesso restrito a pessoas autorizadas.
 
-**Prioridade do MVP: construir uma plataforma pública confiável, transparente, acessível e fundamentada em dados eleitorais verificáveis.**
+**Prioridade do MVP: construir uma plataforma pública confiável, transparente e acessível — assente em dados verificáveis e capaz de estimar cenários eleitorais com incerteza declarada.**

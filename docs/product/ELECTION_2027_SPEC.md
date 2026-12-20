@@ -1,8 +1,8 @@
 # AEI — Especificação Funcional: Módulo Eleições 2027
 
-> **Central de Acompanhamento do Ciclo Eleitoral de 2027.**
-> O primeiro produto do AEI: uma plataforma de acompanhamento, informação e inteligência eleitoral preparada para as Eleições Gerais de Angola de 2027 — cobrindo todo o ciclo: pré-eleitoral, período eleitoral, dia da votação e pós-eleitoral.
-> Estado: proposta de especificação — página a página. Última atualização: 2026-12-19.
+> **Central de Acompanhamento e Inteligência do Ciclo Eleitoral de 2027.**
+> O primeiro produto do AEI: plataforma de acompanhamento, informação e **inteligência preditiva** preparada para as Eleições Gerais de Angola de 2027 — cobrindo coleta de sinais, análise por IA e estimativas de cenários, além do ciclo institucional completo.
+> Estado: proposta de especificação — página a página. Última atualização: 2026-12-19 (v1.3 — direção preditiva).
 
 ## 1. Contexto e premissa temporal
 
@@ -38,6 +38,7 @@ A preparação eleitoral de 2027 **já está em andamento** (dados de dezembro d
 | **Pesquisas e indicadores** | Dados com metodologia e origem |
 | **Resultados** | Provisórios e definitivos (quando publicados) |
 | **História eleitoral** | Contexto de 1992 a 2022 |
+| **Previsões e sinais** | Estimativas de cenários, atenção pública por plataforma/região, incerteza |
 | **Research Desk** | Pesquisa com IA e fontes verificáveis |
 
 ### 3.2 Perfil de candidato 2027
@@ -71,6 +72,11 @@ Não confundir — cada estado é classificação própria com fonte:
 | `Source` | Origem e credibilidade documental |
 | `SourceClaim` | Afirmações associadas às respetivas fontes |
 | `ElectionTimeline` | Cronologia do processo eleitoral |
+| `SocialPlatform` / `SocialPublication` | Plataformas e publicações coletadas (v1.3) |
+| `PublicationEntityLink` / `ContentAnalysis` | Classificação IA: entidade, tema, sentimento (v1.3) |
+| `AttentionMetric` | Agregados de atenção por entidade×território×período×plataforma (v1.3) |
+| `PredictionModel` / `PredictionRun` / `PredictionEstimate` / `PredictionScenario` | Estimativas com incerteza (v1.3, ADR 0009) |
+| `BacktestResult` / `PollingSurvey` | Validação contra oficiais e âncora de calibração (v1.3) |
 
 **Toda informação regista:** origem, data de publicação, data de recolha, estado de verificação, histórico de alterações.
 
@@ -88,13 +94,15 @@ Não confundir — cada estado é classificação própria com fonte:
 | Acontecimentos | `/acontecimentos` | Cronologia pública do ciclo |
 | Declarações | `/2027/declaracoes` | Discursos, entrevistas, debates indexados por entidade |
 | Resultados 2027 | `/2027/resultados` | Provisórios → definitivos, por território |
-| Fontes | `/fontes` | CNE, partidos, media, documentos oficiais |
+| Sinais e atenção | `/2027/sinais` | Menções, sentimento, alcance por plataforma/região/candidato |
+| Previsões 2027 | `/2027/previsoes` | Estimativas de cenários com probabilidade e incerteza |
+| Fontes | `/fontes` | CNE, partidos, media, documentos oficiais, plataformas |
 
 ## 6. Regras editoriais do módulo
 
 1. **Mesmos critérios para todos** — todos os partidos, candidatos e concorrentes tratados com os mesmos critérios editoriais; sem favorecer nem prejudicar.
-2. **Sem previsões próprias** — o AEI não produz previsões de vencedores; resultados provisórios são identificados como tal e vêm das fontes oficiais.
-3. **Menções ≠ intenção de voto** — atenção pública nunca é convertida em previsão.
+2. **Previsões com metodologia e incerteza** — o AEI produz estimativas de cenários (ADR 0009), sempre etiquetadas como estimativa do AEI — nunca como resultado oficial; resultados provisórios vêm das fontes oficiais e são identificados como tal.
+3. **Menções ≠ intenção de voto** — atenção pública e sinais nunca são apresentados como votos; a conversão em estimativa exige modelo calibrado e documentado.
 4. **Estados de candidatura explícitos** — cada registo mostra seu estado e fonte.
 5. **Fonte obrigatória** — toda informação nova (declaração, proposta, acontecimento) tem `Source` + `SourceClaim`.
 6. **Cobertura visível** — mostrar o que está coberto e o que ainda não tem dados.
@@ -108,11 +116,14 @@ Não confundir — cada estado é classificação própria com fonte:
 | **P0** | Cadastro de partidos e candidatos |
 | **P0** | Biografias e histórico político |
 | **P0** | Geografia eleitoral e painéis |
+| **P0** | **Coleta de sinais públicos** (plataformas com API aprovada) |
 | **P1** | Notícias, acontecimentos e declarações |
 | **P1** | Programas e comparação documental |
 | **P1** | Research Desk com IA |
-| **P2** | Acompanhamento de resultados em tempo real (se fontes oficiais disponíveis) |
+| **P1** | **Estimativas preditivas v1** (atenção calibrada, com incerteza) |
+| **P2** | Resultados em tempo real (se fontes oficiais disponíveis) |
 | **P2** | Relatório histórico e análise pós-eleitoral |
+| **P2** | Modelo estatístico completo (Camada 3) com dados suficientes |
 
 ## 8. Critérios de aceite do módulo (rascunho)
 

@@ -106,8 +106,32 @@ PublicationStatus + ValidationRecord (fluxo rascunho→revisão→publicado)
 | IA não inventa | `ResearchCitation` FK obrigatória para registos existentes |
 | Menção sem local ≠ local inventado | `SourceClaim.territory_id` nullable; null = "localização desconhecida" |
 
-## 9. Entidades avaliadas e descartadas/adiadas
+## 9. Sinais públicos e predição (v1.3 — ADR 0009 reativado)
 
-- `Prediction`/`Aggregate`/`Signal` de redes sociais — **adiados pós-MVP** (modelo antigo substituído).
-- `PublicMention`/`MentionTerritoryLink` — mantidos como `SourceClaim` + `territory_id` + tipo `mention` (não é preciso modelo paralelo).
+```
+SocialPlatform (Facebook, X, TikTok, YouTube, notícias, web)
+   └──< SocialPublication (publicação coletada: texto, url, data, métricas públicas)
+            └──< PublicationEntityLink (publicação ↔ Person/Party/Topic — classificação IA)
+            └──< ContentAnalysis (sentimento, temas, posicionamento — com model_version)
+
+AttentionMetric (agregado: menções/sentimento/alcance por entidade×território×período×plataforma)
+MentionTerritoryLink (território só com evidência — nunca inferido)
+
+PredictionModel (versão, tipo, parâmetros, período de treino)
+   └──< PredictionRun (estimativa datada)
+            └──< PredictionEstimate (valor + intervalo de confiança + probabilidade)
+            └──< PredictionScenario (cenários base/otimista/pessimista)
+BacktestResult (estimativa vs. resultado oficial)
+PollingSurvey (pesquisas públicas — âncora de calibração, com metodologia)
+```
+
+Regras:
+- `SocialPublication`/`ContentAnalysis`/`PredictionEstimate` são **append-only** com `model_version` — reprocessamento cria nova versão.
+- `PredictionEstimate` nunca se apresenta como resultado oficial; sempre com intervalo de incerteza.
+- `MentionTerritoryLink`/`territory` só com evidência — localização de publicação ≠ localização do autor.
+- Menções/sentimento/alcance são **sinais**, não intenção de voto — a conversão exige modelo calibrado (Camada 3 do ADR 0009).
+
+## 10. Entidades avaliadas e descartadas/adiadas
+
 - `SavedResearch`/`UserCollection` — **fora do MVP** (sem contas públicas).
+- Detetor de bots em escala — fase posterior (risco declarado no ADR 0009).

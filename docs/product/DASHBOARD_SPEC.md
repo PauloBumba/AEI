@@ -8,7 +8,8 @@
 |---|---|---|---|
 | **Oficial** | Resultados CNE, estatísticas oficiais | % de votos, comparecimento | "Fonte: CNE" |
 | **Documental** | Documentos, registos | Nº de partidos, candidatos | "Fonte: registo" |
-| **Atenção pública** (pós-MVP) | Menções em fontes autorizadas | Nº de menções, temas | "Indicador de atenção — não é intenção de voto" |
+| **Atenção pública** | Menções em fontes autorizadas | Nº de menções, temas | "Indicador de atenção — não é intenção de voto" |
+| **Estimativa preditiva** (v1.3) | Modelo do AEI sobre sinais | % estimada por candidato | "Estimativa do AEI — ver metodologia e incerteza" |
 | **Derivado** | Cálculo do AEI sobre dados validados | Variação entre eleições | "Metodologia: /metodologia" |
 
 ## 2. Dashboards
@@ -43,11 +44,11 @@
 - Programas/propostas documentados.
 - Resultados (quando publicados): **provisório** vs. **definitivo** sempre etiquetado.
 
-### 2.5 Atenção pública (pós-MVP)
+### 2.5 Atenção pública e previsões (v1.3)
 
-- Menções por entidade/período/região — **somente** com evidência territorial.
-- Temas e narrativa — separado dos resultados oficiais.
-- Disclaimer permanente: "atenção pública ≠ intenção de voto".
+- **Atenção pública**: menções por entidade/período/região/plataforma — **somente** com evidência territorial; disclaimer permanente "atenção ≠ intenção de voto".
+- **Previsões** (`/previsoes`, `/2027/previsoes`): estimativas de cenários com probabilidade e **intervalo de incerteza**; metodologia, data do modelo e fontes sempre visíveis; histórico de acertos/falhas; "dados insuficientes" é um estado válido.
+- Comparação estimativa vs. resultado oficial quando existir (`BacktestResult`).
 
 ## 3. Regras de apresentação
 

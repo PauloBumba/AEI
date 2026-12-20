@@ -60,3 +60,17 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed (README atualizado, 2026-12-19)
 - `README.md` — reescrito: foco no ciclo 2027, nova arquitetura MVP (sem ingestão de redes sociais), stack alinhada, estrutura do repo atual+alvo, documentos-chave, casos de uso, roadmap de entregas e links para toda a documentação nova.
+
+### Changed (v1.3 — direção preditiva, 2026-12-19)
+- **Nova visão:** AEI = plataforma de inteligência eleitoral preditiva para Angola 2027 (coleta de sinais públicos + IA + estimativas com incerteza), preservando enciclopédia e resultados oficiais.
+- `docs/product/PRODUCT_VISION.md` — reescrito (v1.4).
+- `docs/product/FUNCTIONAL_SPECIFICATION.md` — v1.3: §5E Análise preditiva, novas rotas `/previsoes`, `/2027/sinais`, `/2027/previsoes`, admin `/admin/coleta|previsoes|modelos`, entidades de sinais/predição, critérios de aceitação 18–20.
+- `docs/product/PRODUCT_MASTER.md` — visão, módulo Sinais e Previsões, regras, ADRs.
+- `docs/product/MVP_SCOPE.md` — 9 entregas (novas: Coleta e sinais; Previsões), prioridades P0/P1.
+- `docs/product/ELECTION_2027_SPEC.md` — módulo preditivo, páginas e entidades v1.3.
+- `docs/product/DASHBOARD_SPEC.md` — tipo "Estimativa preditiva" + dashboards de atenção/previsões.
+- `docs/adr/0009-modelo-preditivo.md` — **reativado/aceite** (camadas, calibração, incerteza, backtesting).
+- `docs/adr/0003` e `0005` — revistos: redes sociais = fonte primária; IA = RAG + análise de sinais.
+- `docs/data/DOMAIN_MODEL.md` + `docs/architecture/ERD.md` — entidades SocialPlatform…PredictionEstimate, BacktestResult, PollingSurvey.
+- `docs/architecture/PLATFORM_ARCHITECTURE.md` §6 — decisões técnicas resolvidas (.NET 10 LTS, EF Core, Identity, RabbitMQ sim, Redis cache-aside).
+- `README.md` — visão preditiva, pipeline, roadmap de 9 entregas.

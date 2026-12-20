@@ -78,11 +78,25 @@ flowchart TB
 - **Resiliência:** backups Postgres; versionamento impede perda de histórico
 - **Observabilidade:** health checks, logs estruturados, métricas — base desde o início
 
-## 6. O que falta definir antes de codar
+## 6. Decisões técnicas — RESOLVIDAS (2026-12-19, v1.3)
 
-- Versão exata do .NET (8 vs 9 LTS)
-- ORM: EF Core vs. Dapper vs. SQL direto para migrations
-- Estratégia de migrations (EF Core Migrations vs. DbUp vs. SQL versionado)
-- Autenticação admin: ASP.NET Identity vs. JWT próprio + tabela AdminUser
-- Estratégia de cache Redis (o que cachear, TTLs)
-- Modelo de IA do RAG (golden dataset decide)
+| # | Decisão | Escolha | Justificativa |
+|---|---|---|---|
+| 1 | Versão .NET | **.NET 10 LTS** | Suporte até nov/2028; .NET 8 já fora de suporte (nov/2026) |
+| 2 | ORM | **Entity Framework Core** | Produtividade, migrações, LINQ; Dapper só se hotspot futuro |
+| 3 | Banco | **PostgreSQL + PostGIS + pgvector** | Fonte única: dados + geo + vetores RAG |
+| 4 | Migrations | **EF Core Migrations** | Versionadas com o código; `db/migrations` para SQL crítico |
+| 5 | Auth admin | **ASP.NET Core Identity** | Nativo, sem JWT caseiro; convites por token de Identity |
+| 6 | Cache | **Redis — cache-aside** para leitura pública + rate limiting | TTLs curtos em endpoints quentes; invalidação por evento |
+| 7 | Mensageria | **RabbitMQ + MassTransit — SIM, desde já** | Ingestão de publicações e análise IA são assíncronos por natureza (v1.3) |
+| 8 | Modelo IA do RAG | **Pendente — golden dataset decide** | Default proposto: embeddings locais (bge-m3/e5) + Ollama LLM; avaliar qualidade antes de fixar |
+
+## 7. O que isto significa para o monorepo (confirmado)
+
+- `backend/` = solution .NET 10: `AEI.Domain`, `AEI.Application`, `AEI.Infrastructure`, `AEI.Api`, `AEI.Worker` (consumidores RabbitMQ: ingestão de publicações, análise de sinais, agregação)
+- `ai-service/` = Python/FastAPI: RAG + classificadores de sinais (sentimento/entidades/temas)
+- `frontend/` = SPA React+TS+Vite: portal público + `/admin` (Identity) + `/research`
+- `db/` = EF Core Migrations + seed controlado
+- `infra/` = docker-compose: postgres+postgis+pgvector, minio, redis, rabbitmq, ollama
+
+**Próximo passo:** Entrega 1 — scaffolding do monorepo conforme `DDD_CQRS_CLEAN.md`.

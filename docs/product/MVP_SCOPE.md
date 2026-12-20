@@ -1,15 +1,15 @@
 # AEI — Escopo do MVP e Plano de Entregas
 
-> Complemento de `FUNCTIONAL_SPECIFICATION.md` (v1.2) e `ELECTION_2027_SPEC.md`.
-> **Foco estratégico:** o primeiro produto é a **Central de Acompanhamento do Ciclo Eleitoral 2027** — a plataforma deve estar operacional antes da campanha. História eleitoral é a base; o ciclo 2027 é o objetivo.
+> Complemento de `FUNCTIONAL_SPECIFICATION.md` (v1.3) e `ELECTION_2027_SPEC.md`.
+> **Foco estratégico (v1.3):** o AEI é uma **plataforma de inteligência eleitoral preditiva** para Angola 2027 — coleta de sinais públicos (redes sociais, notícias, fontes oficiais), análise por IA e estimativas de cenários com incerteza. A enciclopédia e os resultados oficiais são a base e a âncora de calibração.
 
 ## 1. Objetivo do MVP
 
-Entregar uma primeira versão pública **confiável**: plataforma de acompanhamento do ciclo eleitoral 2027 + base de história eleitoral, com dados estruturados, documentos e dashboards — Research Desk aberto (sem cadastro) e administração funcional.
+Entregar uma primeira versão pública **confiável e preditiva**: plataforma de acompanhamento do ciclo eleitoral 2027 + base histórica + **pipeline de coleta de sinais** + **primeiras estimativas com incerteza** — Research Desk aberto (sem cadastro) e administração funcional.
 
-> **v1.2:** a especificação foi expandida para uma enciclopédia histórica com inteligência territorial (biografias, história política, painéis por território, dois rankings: mais votado vs. mais mencionado). O MVP mantém o núcleo confiável; a profundidade enciclopédica entra por fases — o modelo de dados já prevê `Person`, `HistoricalEvent`, `Mandate`, `PublicMention`, `TerritoryVersion` para não bloquear evolução.
+> **v1.3:** a especificação foi atualizada para incluir análise preditiva (ADR 0009 reativado). O MVP passa a incluir: coleta de publicações públicas, classificação por IA (entidade/tema/sentimento), agregação de atenção por plataforma/região e **estimativas v1** (índice de atenção calibrado) — estimativas estatísticas completas (Camada 3) entram quando houver dados suficientes. A enciclopédia histórica e resultados oficiais continuam.
 
-## 2. Plano de entregas (7 entregas verificáveis)
+## 2. Plano de entregas (9 entregas verificáveis)
 
 | # | Entrega | Conteúdo | Natureza |
 |---|---|---|---|
@@ -19,7 +19,9 @@ Entregar uma primeira versão pública **confiável**: plataforma de acompanhame
 | 4 | **Dashboards** | Indicadores, tabelas, gráficos, mapas, comparações históricas | Visualização |
 | 5 | **Research Desk** | RAG, consultas estruturadas, fontes, citações, limites de uso | IA |
 | 6 | **Administração** | Gestão de dados, revisão, publicação, usuários, auditoria | Governança |
-| 7 | **Homologação** | Testes, segurança, desempenho, backup, restauro, publicação | MVP aprovado |
+| 7 | **Coleta e sinais** | Conectores de fontes públicas, classificação IA, agregação de atenção | Inteligência |
+| 8 | **Previsões** | Índice de atenção v1, estimativas com incerteza, backtesting | Preditivo |
+| 9 | **Homologação** | Testes, segurança, desempenho, backup, restauro, publicação | MVP aprovado |
 
 ## 3. Estado das entregas
 
@@ -31,7 +33,9 @@ Entregar uma primeira versão pública **confiável**: plataforma de acompanhame
 | 4 — Dashboards | Não iniciado |
 | 5 — Research Desk | Não iniciado |
 | 6 — Administração | Não iniciado |
-| 7 — Homologação | Não iniciado |
+| 7 — Coleta e sinais | Não iniciado |
+| 8 — Previsões | Não iniciado |
+| 9 — Homologação | Não iniciado |
 
 ## 4. Prioridades do ciclo 2027 (ELECTION_2027_SPEC §7)
 
@@ -41,11 +45,14 @@ Entregar uma primeira versão pública **confiável**: plataforma de acompanhame
 | P0 | Cadastro de partidos e candidatos |
 | P0 | Biografias e histórico político |
 | P0 | Geografia eleitoral e painéis |
+| P0 | **Coleta de sinais públicos** (plataformas com API aprovada) |
 | P1 | Notícias, acontecimentos e declarações |
 | P1 | Programas e comparação documental |
 | P1 | Research Desk com IA |
+| P1 | **Estimativas preditivas v1** (atenção calibrada, com incerteza) |
 | P2 | Resultados em tempo real (se fontes oficiais) |
-| P2 | Relatório histórico pós-eleitoral |
+| P2 | Relatório histórico e análise pós-eleitoral |
+| P2 | Modelo estatístico completo (Camada 3) com dados suficientes |
 
 ## 5. Decisão arquitetural do MVP
 
@@ -54,10 +61,10 @@ O AEI nasce com **limites claros entre módulos, contratos de integração e pro
 - **Kafka** → adiado até os conectores distribuídos entrarem (pós-MVP).
 - **Múltiplos workers de IA / cluster** → adiado.
 - **Kubernetes** → adiado (ADR 0008).
-- **RabbitMQ + MassTransit** → candidato para filas de tarefas desde a Entrega 1, se justificável; caso contrário, processamento direto.
-- **PostgreSQL + PostGIS + pgvector + MinIO + Redis** → base desde o início (pgvector prepara o RAG).
+- **RabbitMQ + MassTransit** → candidato para filas de coleta/processamento desde a Entrega 1 — a ingestão de publicações justifica assíncrono.
+- **PostgreSQL + PostGIS + pgvector + MinIO + Redis** → base desde o início.
 
-Isto não diminui o objetivo distribuído/paralelo/resiliente (ADR 0002): implementa-se e mede-se cada mecanismo quando necessário, em vez de adicionar complexidade sem benefício demonstrado.
+Isto não diminui o objetivo distribuído/paralelo/resiliente (ADR 0002): implementa-se e mede-se cada mecanismo quando necessário.
 
 ## 6. Próximo passo
 

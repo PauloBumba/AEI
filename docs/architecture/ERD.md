@@ -70,6 +70,24 @@ erDiagram
     PUBLIC_STATEMENT }o--|| SOURCE : "fonte"
     ELECTION_PROPOSAL }o--|| DOCUMENT : "documento"
 
+    %% ============ SINAIS PÚBLICOS E PREDIÇÃO (v1.3) ============
+    SOCIAL_PLATFORM ||--o{ SOCIAL_PUBLICATION : "publica"
+    SOCIAL_PUBLICATION ||--o{ PUBLICATION_ENTITY_LINK : "menciona"
+    SOCIAL_PUBLICATION ||--o{ CONTENT_ANALYSIS : "analisada"
+    PUBLICATION_ENTITY_LINK }o--|| ENTITY_REF : "entidade"
+    ATTENTION_METRIC }o--|| ENTITY_REF : "agrega"
+    ATTENTION_METRIC }o--o| TERRITORY_VERSION : "território (só evidência)"
+    MENTION_TERRITORY_LINK }o--|| TERRITORY_VERSION : "localização evidenciada"
+
+    PREDICTION_MODEL ||--o{ PREDICTION_RUN : "executa"
+    PREDICTION_RUN ||--o{ PREDICTION_ESTIMATE : "estima"
+    PREDICTION_ESTIMATE }o--|| ENTITY_REF : "candidato/partido"
+    PREDICTION_ESTIMATE }o--o| TERRITORY_VERSION : "território opcional"
+    PREDICTION_RUN ||--o{ PREDICTION_SCENARIO : "cenários"
+    BACKTEST_RESULT }o--|| PREDICTION_RUN : "avalia"
+    BACKTEST_RESULT }o--|| ELECTORAL_RESULT : "vs oficial"
+    POLLING_SURVEY }o--o| ENTITY_REF : "intenção medida"
+
     %% ============ PESQUISA / IA ============
     RESEARCH_SESSION ||--o{ RESEARCH_QUERY : "perguntas"
     RESEARCH_QUERY ||--o{ RESEARCH_ANSWER : "respostas"
