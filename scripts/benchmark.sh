@@ -19,7 +19,7 @@ echo
 # ---------- 1. INSERTS ----------
 echo "--- INSERTS (PostgreSQL direto) ---"
 
-$PG -c "TRUNCATE \"SocialPublications\" RESTART IDENTITY;" >/dev/null
+$PG -c "DELETE FROM \"SocialPublications\" WHERE \"ExternalContentId\" LIKE 'bench-%' OR \"ExternalContentId\" LIKE 'loop-%';" >/dev/null
 
 echo -n "Insert 5.000 publicações (1 statement, generate_series): "
 $PG -c "\timing on" -c "
@@ -47,7 +47,7 @@ $PG -c "\timing on" -c "SELECT count(*) FROM \"SocialPublications\";" 2>&1 | gre
 
 echo
 echo "--- LIMPEZA ---"
-$PG -c "TRUNCATE \"SocialPublications\" RESTART IDENTITY;" >/dev/null
+$PG -c "DELETE FROM \"SocialPublications\" WHERE \"ExternalContentId\" LIKE 'bench-%' OR \"ExternalContentId\" LIKE 'loop-%';" >/dev/null
 echo "SocialPublications limpo."
 echo
 
