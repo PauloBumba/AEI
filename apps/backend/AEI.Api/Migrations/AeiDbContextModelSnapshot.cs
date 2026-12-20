@@ -1183,6 +1183,35 @@ namespace AEI.Api.Migrations
                     b.ToTable("PoliticalPositions");
                 });
 
+            modelBuilder.Entity("AEI.Api.Domain.PollingResult", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("CandidateId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("MarginOfError")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("Percentage")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("SurveyId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateId");
+
+                    b.HasIndex("SurveyId");
+
+                    b.ToTable("PollingResults");
+                });
+
             modelBuilder.Entity("AEI.Api.Domain.PollingSurvey", b =>
                 {
                     b.Property<int>("Id")
@@ -2338,6 +2367,23 @@ namespace AEI.Api.Migrations
                     b.Navigation("Person");
                 });
 
+            modelBuilder.Entity("AEI.Api.Domain.PollingResult", b =>
+                {
+                    b.HasOne("AEI.Api.Domain.Candidate", "Candidate")
+                        .WithMany()
+                        .HasForeignKey("CandidateId");
+
+                    b.HasOne("AEI.Api.Domain.PollingSurvey", "Survey")
+                        .WithMany("Results")
+                        .HasForeignKey("SurveyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Candidate");
+
+                    b.Navigation("Survey");
+                });
+
             modelBuilder.Entity("AEI.Api.Domain.PredictionEstimate", b =>
                 {
                     b.HasOne("AEI.Api.Domain.Candidate", "Candidate")
@@ -2552,6 +2598,11 @@ namespace AEI.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Unit");
+                });
+
+            modelBuilder.Entity("AEI.Api.Domain.PollingSurvey", b =>
+                {
+                    b.Navigation("Results");
                 });
 #pragma warning restore 612, 618
         }

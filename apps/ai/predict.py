@@ -1,19 +1,19 @@
-"""Motor de previsão AEI v0.2 — intenção de voto estimada com ponderação populacional.
+"""Motor de previsão AEI v0.3 — atenção ponderada por população + âncora de sondagens.
 
 Método:
-  1. Por província: atenção do candidato = Σ publicações engagement × (1+sentimento)
-  2. Quota provincial: share[c,p] = atenção[c,p] / Σ_c atenção[c,p]
-  3. Nacional: score[c] = Σ_p share[c,p] × (pop[p] / pop_total)
-     → um candidato forte só em províncias pequenas vale menos que um
-       equilibrado nas províncias populosas (Luanda pesa ~17× Bengo)
-  4. Incerteza por volume; cenários 1º/2º turno como em v0
+  1. Atenção: por província, atenção[c,p] = Σ pubs engagement×(1+sentimento);
+     score_att[c] = Σ_p share[c,p] × pop[p]/pop_total  (como v0.2)
+  2. Sondagem: poll_share[c] = % na sondagem mais recente (PollingResults)
+  3. Blend: final[c] = w_poll×poll_share + (1−w_poll)×att_share
+     w_poll = min(0.65, sample/2000 × recência) — sondagem grande e recente
+     domina; sem sondagens → w_poll=0 (cai para v0.2)
+  4. Incerteza por volume; cenários como antes
 
-Fontes: SocialPublications.ProvinceGuess (província estimada pela IA)
-       × PublicationEntityLinks (publicação→candidato)
-       × ContentAnalyses (sentimento) × Provinces.Population (INE ~2024)
+Fontes: SocialPublications×EntityLinks×ContentAnalyses×Provinces.Population
+       + PollingSurveys/PollingResults (âncora)
 
-Limitações: atenção ≠ voto; sem sondagens; ProvinceGuess é estimativa
-da IA; províncias sem dados não contribuem (viés de cobertura).
+Limitações: sondagens escassas em Angola; ProvinceGuess=estimativa IA;
+atenção≠voto; blend linear simples (v0.3 — sem modelo de conversão).
 
 Uso: .venv/bin/python predict.py
 """
@@ -21,7 +21,7 @@ import json, psycopg2
 from datetime import datetime, timezone, timedelta
 
 PG = dict(host="localhost", port=5433, dbname="aei", user="aei", password="aei_dev_password")
-MODEL_NAME, MODEL_VERSION = "aei-attention-v0", "0.2.0"
+MODEL_NAME, MODEL_VERSION = "aei-attention-v0", "0.3.0"
 WINDOW_DAYS = 7
 
 def main():
@@ -38,10 +38,9 @@ def main():
         cur.execute('''INSERT INTO "PredictionModels" ("Name","Version","Methodology","IsActive")
                        VALUES (%s,%s,%s,true) RETURNING "Id"''',
                     (MODEL_NAME, MODEL_VERSION,
-                     "score=Σ_prov share_prov(candidato) × pop_prov/pop_total; "
-                     "share=atenção(engagement×(1+sentimento))/Σatenção na província; "
-                     "fontes: ProvinceGuess×EntityLinks×ContentAnalyses×Provinces.Population; "
-                     "sem sondagens (v0.2)"))
+                     "score=Σ_prov share_prov×pop_prov/pop_total; "
+                     "blend com sondagem mais recente: w=min(0.65,sample/2000×recência); "
+                     "fontes: ProvinceGuess×EntityLinks×Analyses×Population + PollingResults"))
         model_id = cur.fetchone()[0]
 
     cur.execute('SELECT "Id","Year" FROM "Elections" WHERE "Year"=2027')
@@ -98,25 +97,50 @@ def main():
             scores[cid] = scores.get(cid, 0.0) + share * w
             prov_detail.setdefault(cid, []).append((prov, round(share * 100, 1)))
     total_score = sum(scores.values()) or 1.0
+    att_pct = {cid: raw / total_score * 100 for cid, raw in scores.items()}
+
+    # ── âncora: sondagem mais recente ──────────────────────────────
+    cur.execute('''SELECT s."SampleSize", s."FieldworkEnd", r."CandidateId", r."Percentage"
+                   FROM "PollingSurveys" s
+                   JOIN "PollingResults" r ON r."SurveyId"=s."Id"
+                   WHERE s."Id" = (SELECT "Id" FROM "PollingSurveys" ORDER BY "FieldworkEnd" DESC LIMIT 1)''')
+    poll_rows = cur.fetchall()
+    poll_pct, w_poll, poll_info = {}, 0.0, None
+    if poll_rows:
+        sample, field_end = poll_rows[0][0], poll_rows[0][1]
+        days_old = max(0.0, (now - field_end).total_seconds() / 86400)
+        recency = 0.5 ** (days_old / 180)          # meia-vida ~180 dias
+        w_poll = min(0.65, (sample / 2000.0) * recency)
+        raw_sum = sum(float(r[3]) for r in poll_rows) or 1.0
+        poll_pct = {r[2]: float(r[3]) / raw_sum * 100 for r in poll_rows if r[2]}
+        poll_info = f"{sample} entrevistas, campo até {field_end.date()}, w={w_poll:.2f}"
+
+    # blend final: w_poll×sondagem + (1−w_poll)×atenção
+    all_cids = set(att_pct) | set(poll_pct)
+    final_pct = {cid: w_poll * poll_pct.get(cid, 0.0) + (1 - w_poll) * att_pct.get(cid, 0.0)
+                 for cid in all_cids}
+    fsum = sum(final_pct.values()) or 1.0
+    final_pct = {cid: v / fsum * 100 for cid, v in final_pct.items()}
 
     # run + estimativas + cenários
     snapshot = {
-        "window_days": WINDOW_DAYS, "method": "pop-weighted attention share",
+        "window_days": WINDOW_DAYS, "method": "pop-weighted attention + poll anchor",
+        "poll": poll_info, "poll_weight": round(w_poll, 3),
         "provinces_with_data": len(att), "population_total": total_pop,
-        "limitations": "sem sondagens; ProvinceGuess=estimativa IA; províncias sem dados não votam",
+        "limitations": "atenção≠voto; ProvinceGuess=estimativa IA; blend linear v0.3",
     }
     cur.execute('INSERT INTO "PredictionRuns" ("ModelId","ElectionId","RunAt","InputSnapshot") VALUES (%s,%s,%s,%s) RETURNING "Id"',
                 (model_id, election_id, now.isoformat(), json.dumps(snapshot)))
     run_id = cur.fetchone()[0]
 
     estimates = []
-    for cid, raw in sorted(scores.items(), key=lambda x: -x[1]):
-        pct = raw / total_score * 100
+    for cid, pct in sorted(final_pct.items(), key=lambda x: -x[1]):
         n_pubs = pubs_c.get(cid, 0)
         margin = max(5.0, 15.0 - min(10.0, n_pubs / 150.0))
-        note = (f"{n_pubs} publicações em {len(prov_detail.get(cid, []))} províncias; "
-                f"ponderado por população (INE); atenção≠voto" if n_pubs < 100
-                else f"{n_pubs} publicações; calibração inicial v0.2")
+        in_poll = "sim" if cid in poll_pct else "não"
+        note = (f"{n_pubs} pubs/{len(prov_detail.get(cid, []))} prov; sondagem: {in_poll}; "
+                f"w_poll={w_poll:.2f}; atenção≠voto" if n_pubs < 100
+                else f"{n_pubs} publicações; calibração v0.3")
         cur.execute('''INSERT INTO "PredictionEstimates"
           ("RunId","CandidateId","ProvinceCode","PointEstimate","LowerBound","UpperBound","UncertaintyNote")
           VALUES (%s,%s,NULL,%s,%s,%s,%s)''',
@@ -150,8 +174,8 @@ def main():
     print("\nCenários:")
     cur.execute('SELECT "Name","Probability" FROM "PredictionScenarios" WHERE "RunId"=%s', (run_id,))
     for name, prob in cur.fetchall(): print(f"  {name:38s} {prob*100:.0f}%")
-    print("\nNOTA: atenção social ponderada por população ≠ intenção de voto.")
-    print("Sem sondagens — incerteza declarada. Províncias sem dados não contribuem.")
+    print(f"\nNOTA: atenção ponderada por população + âncora de sondagem (w={w_poll:.2f}) ≠ intenção de voto.")
+    print("Incerteza declarada. Províncias sem dados não contribuem; blend linear v0.3.")
     conn.close()
 
 if __name__ == "__main__":

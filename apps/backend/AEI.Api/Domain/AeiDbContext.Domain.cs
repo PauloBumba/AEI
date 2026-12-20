@@ -22,6 +22,7 @@ public partial class AeiDbContext
     public DbSet<PredictionScenario> PredictionScenarios => Set<PredictionScenario>();
     public DbSet<BacktestResult> BacktestResults => Set<BacktestResult>();
     public DbSet<PollingSurvey> PollingSurveys => Set<PollingSurvey>();
+    public DbSet<PollingResult> PollingResults => Set<PollingResult>();
     public DbSet<CollectionRun> CollectionRuns => Set<CollectionRun>();
 
     // Pessoas e mandatos

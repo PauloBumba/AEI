@@ -218,6 +218,19 @@ public class PollingSurvey
     public int SampleSize { get; set; }
     public string? Methodology { get; set; }
     public string? SourceReference { get; set; }
+    public List<PollingResult> Results { get; set; } = new();
+}
+
+// Resultado de uma sondagem para um candidato (percentagem + margem de erro).
+public class PollingResult
+{
+    public int Id { get; set; }
+    public PollingSurvey Survey { get; set; } = null!;
+    public int SurveyId { get; set; }
+    public Candidate? Candidate { get; set; }
+    public int? CandidateId { get; set; }
+    public decimal Percentage { get; set; }
+    public decimal? MarginOfError { get; set; }
 }
 
 public class CollectionRun
