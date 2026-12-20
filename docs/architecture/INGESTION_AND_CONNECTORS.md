@@ -124,3 +124,50 @@ Medido: cache Redis reduz ~98% da latência (146 ms → 2 ms cold→warm).
 5. **Kubernetes** (ADR 0008) — só quando houver gatilhos de escala reais.
 
 > **Resumo numa frase:** conectores escrevem em Kafka por plataforma, workers normalizam em lotes de ~1k para o Postgres, o portal lê só de read models cacheados no Redis — escrita e leitura nunca competem.
+
+## 9. Orquestração do pipeline — quem dispara, quem processa, quem espera
+
+### 9.1 O Scheduler (não é "a plataforma que manda")
+
+Um **worker orquestrador** decide *quando* cada coletor corre — nunca as plataformas:
+
+```
+Scheduler (cron + rate limits por plataforma)
+   │  cria CollectionRun{platform, target, startedAt, correlationId}
+   ├──► Coletor Facebook  ──► Kafka aei.social.facebook.v1
+   ├──► Coletor TikTok   ──► Kafka aei.social.tiktok.v1
+   ├──► Coletor YouTube  ──► Kafka aei.social.youtube.v1
+   └──► Coletor X        ──► Kafka aei.social.x.v1
+```
+
+Regras do scheduler:
+- **Rate limit por plataforma** — cada conector tem o seu ritmo (FB/YT mais permissivos; TikTok e X restritos — ver `SOCIAL_COLLECTION_SPEC.md`).
+- **Janelas** — coleta noturna por defeito; janelas intensas na pré-campanha e campanha (entregas 7/8).
+- **Retry com backoff** — falha transitória da API → re-tenta; falha permanente → `CollectionRun.status=failed` + alerta.
+- **`requires_credentials`** — plataforma sem credencial fica `blocked`, não crasha o scheduler.
+
+### 9.2 Pipeline em 5 estágios — cada estágio tem a sua fila
+
+| Estágio | Transporte | Consumer group | Saída |
+|---|---|---|---|
+| 1. Coleta | Kafka `aei.social.*` | — (produtor) | evento raw |
+| 2. Normalização | Kafka → consumer | `normalize-group` | `SocialPublication` (dedup por chave natural) |
+| 3. Enriquecimento IA | RabbitMQ `aei.nlp.*` | `nlp-entities`, `nlp-sentiment`, `nlp-territory` | `PublicationEntityLink`, `ContentAnalysis`, `MentionTerritoryLink` |
+| 4. Agregação | RabbitMQ `aei.analytics.aggregate` | `aggregate-group` | `AttentionMetric` (janelas rolantes) |
+| 5. Publicação | — | read model | Redis/portal (só `published`) |
+
+### 9.3 Porque as filas são obrigatórias (não opcionais)
+
+- **Desacoplamento de ritmo**: coletor despeja 10k publicações de madrugada; a IA classifica devagar; a agregação corre por janela — cada estágio apanha o seu ritmo sem bloquear os outros.
+- **Backpressure natural**: consumer lento → lag no grupo (visível no Kafbat) → broker retém → zero perda.
+- **Isolamento de falhas**: mensagem envenenada vai para DLQ; o resto do fluxo continua.
+- **Reprocessamento**: bug na normalização → replay do tópico; bug na agregação → re-executa a janela; dados já persistidos nunca se perdem.
+
+### 9.4 Ordenação, idempotência e rastreio
+
+- **Partição por plataforma** → ordem garantida dentro de cada conector.
+- **`InboxMessage`** por consumer → reprocessamento não duplica.
+- **`CollectionRun.correlationId`** → traça o caminho completo: coletor → evento → publicação → análise → métrica.
+- **Escrita nunca direta**: coletor e workers só falam com brokers; só o worker de persistência escreve no Postgres (em lotes).
+
+> **Resumo:** o scheduler decide *quando* coletar; as filas Kafka/RabbitMQ são os "elevadores" entre estágios — cada um anda à sua velocidade, nada se perde, e o portal só vê o resultado final já agregado e publicado.
