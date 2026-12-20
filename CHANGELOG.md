@@ -74,3 +74,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/).
 - `docs/data/DOMAIN_MODEL.md` + `docs/architecture/ERD.md` — entidades SocialPlatform…PredictionEstimate, BacktestResult, PollingSurvey.
 - `docs/architecture/PLATFORM_ARCHITECTURE.md` §6 — decisões técnicas resolvidas (.NET 10 LTS, EF Core, Identity, RabbitMQ sim, Redis cache-aside).
 - `README.md` — visão preditiva, pipeline, roadmap de 9 entregas.
+
+### Changed (fluxo canónico do pipeline, 2026-12-19)
+- `docs/architecture/PLATFORM_ARCHITECTURE.md` — nova secção "Fluxo canónico do pipeline": Fontes → Conectores → Kafka dados_brutos → Ingestor → domínio AnaliseRedeSocial → PostgreSQL+Outbox → RabbitMQ pipeline_llm_queue → executores IA (vLLM/Ollama/APIs) → PostgreSQL inteligência eleitoral. Estado honesto: desenho alvo, componentes entram só quando implementados.
+- `docs/adr/0001-stack-e-broker.md` — Kafka reaberto para avaliação na Entrega 1 (coleta = núcleo do produto v1.3); RabbitMQ mantém-se para pipeline_llm_queue.

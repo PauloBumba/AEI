@@ -42,7 +42,49 @@ flowchart TB
     OTEL --> PROM
 ```
 
-## 2. Fluxos de comunicação
+## 2. Fluxo canónico do pipeline (v1.3 — fluxo original recuperado)
+
+Fluxo arquitetural acordado nas conversões de desenho — **estado honesto:** Kafka, RabbitMQ, Outbox e executores de IA são o **desenho alvo**; cada componente só entra em produção quando implementado e justificado (ver ADR 0001, 0002).
+
+```mermaid
+flowchart LR
+    subgraph Fontes
+        FB[Facebook] --- TT[TikTok] --- YT[YouTube] --- X[X]
+        NW[Notícias/Internet] --- OFF[CNE/Oficial/Documentos]
+    end
+
+    subgraph Coleta
+        CON[Conectores e coletores<br/>APIs e mecanismos autorizados]
+    end
+
+    K1[(Kafka<br/>dados_brutos)]
+    ING[Ingestor e processamento<br/>normalização, identificação,<br/>filtragem, classificação]
+    subgraph Domínio
+        ARS[AnaliseRedeSocial<br/>publicações e informações analisadas]
+    end
+    PG1[(PostgreSQL + Outbox)]
+    RAB[(RabbitMQ<br/>pipeline_llm_queue)]
+    subgraph IA
+        EX[Executores de IA<br/>vLLM · Ollama · APIs externas]
+    end
+    PG2[(PostgreSQL<br/>inteligência eleitoral)]
+
+    FB & TT & YT & X & NW & OFF --> CON
+    CON --> K1 --> ING --> ARS
+    ARS --> PG1 --> RAB --> EX --> PG2
+```
+
+**Decisões de desenho a confirmar por fase:**
+- **Kafka `dados_brutos`** — stream de eventos brutos com retenção/replay; justificado pela alta frequência e múltiplos consumidores (limpeza, IA, arquivo). Reavaliação no ADR 0001: com a coleta como núcleo do produto (v1.3), o Kafka passa a ser candidato sério — não mais "adiado" por defeito.
+- **Domínio `AnaliseRedeSocial`** — organização das publicações analisadas (bounded context dos sinais — ver `DDD_CQRS_CLEAN.md`).
+- **PostgreSQL + Outbox** — estado + evento na mesma transação; publisher envia ao broker depois (sem "gravou mas não publicou").
+- **RabbitMQ `pipeline_llm_queue`** — filas de trabalho tipadas para os executores de IA.
+- **Executores de IA** — vLLM, Ollama (local) e APIs externas; `model_version` em cada sinal.
+- **Saída** — análises, indicadores, modelos preditivos, dashboards.
+
+> **Regra de implementação:** nenhum componente entra em produção por constar neste diagrama — cada um precisa de justificativa, implementação e teste (princípio do ADR 0002).
+
+## 3. Fluxos de comunicação
 
 | Fluxo | Caminho | Protocolo |
 |---|---|---|

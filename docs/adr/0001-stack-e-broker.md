@@ -1,6 +1,6 @@
 # ADR 0001 — Stack tecnológica e broker de eventos
 
-- **Estado:** Proposto — **revisto em 2026-12-19** (Fase 1): alinhado com spec v1.2. **Kafka adiado para pós-MVP**; MVP usa RabbitMQ/MassTransit apenas se houver tarefas assíncronas reais. IA = Python+FastAPI (RAG), não apenas Ollama.
+- **Estado:** Aceite — **revisto em 2026-12-19 (v1.3)**: com a coleta de sinais como núcleo do produto preditivo, o papel do Kafka é **reaberto para avaliação na Entrega 1** — stream de eventos brutos (`dados_brutos`) com retenção/replay é candidato justificado pela alta frequência e múltiplos consumidores. RabbitMQ+MassTransit mantém-se para filas de trabalho tipadas (`pipeline_llm_queue`). Decisão final do broker de stream: **Entrega 1** — documentar prós/contras de Kafka vs. RabbitMQ-only com base no volume real esperado. IA = Python+FastAPI (RAG + análise de sinais) + executores (Ollama/vLLM/APIs).
 - **Data:** 2026-12-19 (rev. 2026-12-19)
 - **Decisores:** Paulo (pendente)
 
