@@ -14,6 +14,12 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+// CORS — frontend dev (Vite :5173) e produção configurável via Frontend:Origins
+builder.Services.AddCors(opt => opt.AddPolicy("aei", p =>
+    p.WithOrigins((builder.Configuration["Frontend:Origins"] ?? "http://localhost:5173")
+                  .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+     .AllowAnyHeader().AllowAnyMethod()));
+
 builder.Services.AddDbContext<AeiDbContext>(opt =>
     opt.UseNpgsql(builder.Configuration.GetConnectionString("Postgres")));
 
@@ -72,6 +78,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseCors("aei");
 app.UseHangfireDashboard("/hangfire");
 app.MapControllers();
 app.MapHealthChecks("/health");

@@ -26,20 +26,25 @@ export default function Dashboard() {
   const [results, setResults] = useState<{ election: { Year: number }; results: ElectionResult[] } | null>(null);
   const [err, setErr] = useState("");
 
-  useEffect(() => {
+  const load = async () => {
     const get = async <T,>(path: string): Promise<T | null> => {
       try { const r = await fetch(`${API}${path}`); return r.ok ? await r.json() : null; }
       catch { return null; }
     };
-    (async () => {
-      const [a, p, r] = await Promise.all([
-        get<Attention[]>("/api/signals/attention"),
-        get<Pipeline>("/api/pipeline/status"),
-        get<typeof results>("/api/elections/2022/results"),
-      ]);
-      if (!a && !p && !r) setErr("API offline — verifique localhost:5000");
-      setAttention(a ?? []); setPipeline(p); setResults(r);
-    })();
+    const [a, p, r] = await Promise.all([
+      get<Attention[]>("/api/signals/attention"),
+      get<Pipeline>("/api/pipeline/status"),
+      get<typeof results>("/api/elections/2022/results"),
+    ]);
+    if (!a && !p && !r) setErr("API offline — verifique localhost:5000");
+    else setErr("");
+    setAttention(a ?? []); setPipeline(p); setResults(r);
+  };
+
+  useEffect(() => {
+    load();
+    const t = setInterval(load, 15000);   // atualiza sozinho — dados vivos
+    return () => clearInterval(t);
   }, []);
 
   const card: React.CSSProperties = {
