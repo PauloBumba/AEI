@@ -44,7 +44,7 @@ Fontes oficiais + redes sociais + documentos
 - Detetor de bots/astroturfing (fase posterior, risco declarado no ADR 0009).
 - Modelo estatístico completo (Camada 3) quando houver dados suficientes.
 - Menções territoriais = `MentionTerritoryLink` só com evidência — localização de publicação ≠ localização do autor.
-- Nada de "previsão de vencedor" — o AEI não produz previsões próprias.
+- Estimativas preditivas seguem o ADR 0009: camadas graduais, incerteza declarada, backtesting obrigatório; nunca "previsão de vencedor" como certeza.
 
 ## Decisões pendentes
 
