@@ -1,6 +1,8 @@
 using System.Text.Json;
 using AEI.Api.Domain;
 using AEI.Api.Messaging;
+using Hangfire;
+using Hangfire.PostgreSql;
 using MassTransit;
 using MassTransit.KafkaIntegration;
 using Microsoft.EntityFrameworkCore;
@@ -45,6 +47,11 @@ builder.Services.AddMassTransit(x =>
 builder.Services.AddStackExchangeRedisCache(opt =>
     opt.Configuration = builder.Configuration["Redis:Connection"] ?? "localhost:6379,abortConnect=false");
 
+// Hangfire — agendamento/orquestração de jobs (storage no próprio Postgres).
+builder.Services.AddHangfire(cfg =>
+    cfg.UsePostgreSqlStorage(builder.Configuration.GetConnectionString("Postgres")));
+builder.Services.AddHangfireServer();
+
 builder.Services.AddHealthChecks()
     .AddNpgSql(builder.Configuration.GetConnectionString("Postgres")!, name: "postgres");
 
@@ -65,6 +72,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseHangfireDashboard("/hangfire");
 app.MapControllers();
 app.MapHealthChecks("/health");
 app.MapGet("/api/status", () => Results.Ok(new

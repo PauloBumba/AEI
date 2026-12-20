@@ -369,3 +369,30 @@ O scheduler arranca cada `CollectionRun` em momentos diferentes, por plataforma 
 Isto é **by design aceitável**: o Kafka retém tudo, o `AttentionMetric` agrega só o que já foi enriquecido, e o dashboard mostra `CollectionRun`/`InboxMessage` com o lag visível. Mas a decisão de capacidade real é: **quantas GPUs/CPU para o Ollama** — essa é a pergunta que define se o sistema aguenta o volume de 2027.
 
 > **Resumo:** o banco e as filas têm folga enorme; o gargalo é a **IA local** — e a arquitetura já está preparada para isso (filas isoladas, lag visível, agregação incremental). O número que falta medir é: publicações/dia esperadas × throughput do modelo de sentimento escolhido.
+
+## 14. Agendamento — Hangfire (decisão)
+
+**Decisão:** Hangfire.AspNetCore + Hangfire.PostgreSql, correndo dentro da API, storage no próprio PostgreSQL (schema `hangfire.*` — 11 tabelas próprias, visíveis no Adminer).
+
+**Painel:** `http://localhost:5000/hangfire` — jobs, retries, histórico, métricas (Running/Succeeded/Failed/Enqueued).
+
+### Divisão de responsabilidades (final)
+
+| Ferramenta | Papel |
+|---|---|
+| **Hangfire** | Orquestração: cron por plataforma, `CollectionRun`, agregação de janelas, manutenção, retries com backoff |
+| **Kafka** | Streaming de eventos sociais por plataforma (throughput, replay, ordenação) |
+| **RabbitMQ** | Filas de trabalho por estágio (ingest, nlp, embed, territory, aggregate, predict) |
+| **Redis** | Cache de leitura + locks distribuidos + rate limit do LLM |
+| **Postgres** | Fonte de verdade (domínio) + storage do Hangfire |
+
+### Jobs planeados (RecurringJob)
+
+```
+coleta-facebook    */15 6-23 * * *    coleta-tiktok   */30 8-22 * * *
+coleta-youtube     0 * * * *          coleta-x        */20 6-23 * * *
+agrega-janelas     */5 * * * *        refresh-caches  */10 * * * *
+maintenance        0 3 * * *          cne-import      por evento
+```
+
+Cada job Hangfire cria um `CollectionRun` (correlationId) → o trabalho pesado vai para o broker; o Hangfire só **dispara e vigia**, não processa dados.
