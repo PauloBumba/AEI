@@ -1,6 +1,72 @@
 %% Extraído de erd.mmd (DER completo) — docs/architecture/ERD.md
 
 erDiagram
+    PERSON {
+        int id PK
+        string full_name
+        string slug UK
+        date birth_date
+    }
+    POLITICAL_PARTY {
+        int id PK
+        string acronym UK
+        string name
+        date founded_at
+    }
+    COALITION {
+        int id PK
+        string name
+        int election_id FK
+    }
+    CANDIDACY {
+        int id PK
+        int person_id FK
+        int election_id FK
+        int party_id FK
+        int coalition_id FK
+        string status
+    }
+    ELECTION_CYCLE {
+        int id PK
+        int year UK
+        string type
+    }
+    ELECTION {
+        int id PK
+        int cycle_id FK
+        int year
+        string type
+        date first_round_date
+        date second_round_date
+    }
+    ELECTORAL_RESULT {
+        int id PK
+        int election_id FK
+        int territory_version_id FK
+        int party_id FK
+        int candidate_id FK
+        string vote_category
+        bigint votes
+        decimal percentage
+        int version
+        int supersedes_id FK
+    }
+    GEOGRAPHIC_UNIT {
+        int id PK
+        string code UK
+        string name
+        string type
+        int parent_id FK
+    }
+    TERRITORY_VERSION {
+        int id PK
+        int unit_id FK
+        date valid_from
+        date valid_to
+        geometry boundary
+    }
+
+
     %% Domínio eleitoral: pessoas, partidos, eleições, resultados, território
     %% ============ IDENTIDADE E POLÍTICA ============
     PERSON ||--o{ BIOGRAPHY_SECTION : "tem"

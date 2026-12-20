@@ -7,10 +7,10 @@ Fonte canónica dos diagramas do projeto em formato [Mermaid](https://mermaid.js
 | Ficheiro | Conteúdo | Deriva de |
 |---|---|---|
 | `erd.mmd` | DER completo (visão geral) | `docs/architecture/ERD.md` |
-| `erd-eleitoral.mmd` | DER — domínio eleitoral (pessoas, partidos, eleições, resultados, território) | `erd.mmd` |
-| `erd-fontes.mmd` | DER — fontes e proveniência | `erd.mmd` |
-| `erd-social.mmd` | DER — sinais públicos / redes sociais | `erd.mmd` |
-| `erd-preditivo.mmd` | DER — predições, cenários, backtesting | `erd.mmd` |
+| `erd-eleitoral.mmd` | DER — domínio eleitoral **com atributos** (pessoas, partidos, eleições, resultados, território) | `erd.mmd` |
+| `erd-fontes.mmd` | DER — fontes e proveniência **com atributos** | `erd.mmd` |
+| `erd-social.mmd` | DER — sinais públicos / redes sociais **com atributos** | `erd.mmd` |
+| `erd-preditivo.mmd` | DER — predições, cenários, backtesting **com atributos** | `erd.mmd` |
 | `architecture.mmd` | Arquitetura geral da plataforma (2 diagramas) | `docs/architecture/PLATFORM_ARCHITECTURE.md` |
 | `use-cases.mmd` | Casos de uso e fluxos (4 diagramas) | `docs/architecture/USE_CASES.md` |
 | `product-map.mmd` | Mapa do produto | `docs/product/PRODUCT_MASTER.md` |

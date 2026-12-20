@@ -1,6 +1,50 @@
 %% Extraído de erd.mmd (DER completo) — docs/architecture/ERD.md
 
 erDiagram
+    SOURCE {
+        int id PK
+        string name
+        string type
+        string url
+        string validation_status
+    }
+    SOURCE_CLAIM {
+        int id PK
+        int source_id FK
+        string entity_type
+        int entity_id
+        string claim_text
+        date claim_date
+        string verification_status
+        int territory_version_id FK
+    }
+    DOCUMENT {
+        int id PK
+        string title
+        string type
+        string minio_key
+    }
+    DOCUMENT_VERSION {
+        int id PK
+        int document_id FK
+        int version
+        string storage_ref
+    }
+    POLITICAL_EVENT {
+        int id PK
+        string title
+        date event_date
+        string description
+    }
+    PUBLIC_STATEMENT {
+        int id PK
+        int source_id FK
+        string entity_type
+        int entity_id
+        date statement_date
+        string text
+    }
+
     %% Domínio de fontes e proveniência
     %% ============ CONTEÚDO E FONTES ============
     SOURCE ||--o{ SOURCE_ACCESS_POLICY : "política"

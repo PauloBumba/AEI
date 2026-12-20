@@ -1,6 +1,55 @@
 %% Extraído de erd.mmd (DER completo) — docs/architecture/ERD.md
 
 erDiagram
+    PREDICTION_MODEL {
+        int id PK
+        string name
+        string version
+        string methodology
+        boolean is_active
+    }
+    PREDICTION_RUN {
+        int id PK
+        int model_id FK
+        int election_id FK
+        timestamp run_at
+        string input_snapshot
+    }
+    PREDICTION_ESTIMATE {
+        int id PK
+        int run_id FK
+        int candidate_id FK
+        string province_code
+        decimal point_estimate
+        decimal lower_bound
+        decimal upper_bound
+        string uncertainty_note
+    }
+    PREDICTION_SCENARIO {
+        int id PK
+        int run_id FK
+        string name
+        string assumptions
+        decimal probability
+    }
+    BACKTEST_RESULT {
+        int id PK
+        int model_id FK
+        int election_id FK
+        string metric
+        double value
+        string details
+    }
+    POLLING_SURVEY {
+        int id PK
+        string pollster
+        date fieldwork_start
+        date fieldwork_end
+        int sample_size
+        string methodology
+        string source_reference
+    }
+
     %% Domínio preditivo (atenção → estimativas → backtesting)
     PREDICTION_MODEL ||--o{ PREDICTION_RUN : "executa"
     PREDICTION_RUN ||--o{ PREDICTION_ESTIMATE : "estima"

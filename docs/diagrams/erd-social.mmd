@@ -1,6 +1,76 @@
 %% Extraído de erd.mmd (DER completo) — docs/architecture/ERD.md
 
 erDiagram
+    SOCIAL_PLATFORM {
+        int id PK
+        string code UK
+        string name
+        string api_status
+    }
+    MONITOR_TARGET {
+        int id PK
+        int platform_id FK
+        string kind
+        string reference
+        int candidate_id FK
+        int party_id FK
+        boolean active
+    }
+    SOCIAL_PUBLICATION {
+        int id PK
+        int platform_id FK
+        string external_content_id
+        string external_author_id
+        string content_type
+        string text_content
+        timestamp published_at
+        string original_url
+        bigint likes
+        bigint shares
+        bigint views
+        bigint comments
+        string content_hash
+        boolean is_duplicate
+    }
+    PUBLICATION_ENTITY_LINK {
+        int id PK
+        int publication_id FK
+        string entity_type
+        string entity_reference
+        double confidence
+        string method
+    }
+    CONTENT_ANALYSIS {
+        int id PK
+        int publication_id FK
+        string analysis_type
+        string result_json
+        double confidence
+        string model_version
+    }
+    ATTENTION_METRIC {
+        int id PK
+        string scope
+        string province_code
+        string entity_reference
+        timestamp window_start
+        timestamp window_end
+        bigint publications_count
+        bigint total_engagement
+        double sentiment_score
+    }
+    COLLECTION_RUN {
+        int id PK
+        int platform_id FK
+        int target_id FK
+        string collector_name
+        timestamp started_at
+        string status
+        int items_collected
+        int items_rejected
+        string correlation_id
+    }
+
     %% Domínio de sinais públicos (redes sociais)
     SOCIAL_PLATFORM ||--o{ SOCIAL_PUBLICATION : "publica"
     SOCIAL_PUBLICATION ||--o{ PUBLICATION_ENTITY_LINK : "menciona"
