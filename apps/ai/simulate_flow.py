@@ -159,6 +159,8 @@ def fase_worker(expected: int, batch: int = 100, gemini_sample: int = 0):
     t0 = time.time()
     for msg in consumer:
         env = json.loads(msg.value)
+        if env.get("CorrelationId") != RUN:   # só mensagens DESTE run
+            continue
         p = env.get("Payload", {})
         plat = p.get("platform", "")
         pubs.append((plat_id.get(plat, 1), p.get("external_content_id"), p.get("external_author_id"),

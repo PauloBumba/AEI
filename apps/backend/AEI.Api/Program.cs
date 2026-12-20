@@ -129,6 +129,29 @@ app.MapGet("/api/social-platforms", async (AeiDbContext db, IDistributedCache ca
         async () => await db.SocialPlatforms.OrderBy(p => p.Name).ToListAsync(),
         TimeSpan.FromMinutes(30)));
 
+// Sinais de atenção — o que o pipeline de ingestão produziu (agregado, não publicações brutas)
+app.MapGet("/api/signals/attention", async (AeiDbContext db, IDistributedCache cache) =>
+{
+    var since = DateTime.UtcNow.AddDays(-7);
+    return await CachedJsonAsync(cache, "aei:attention:7d",
+        async () => await db.AttentionMetrics
+            .Where(m => m.WindowStart >= since)
+            .OrderByDescending(m => m.TotalEngagement)
+            .Take(100)
+            .ToListAsync(),
+        TimeSpan.FromMinutes(5));
+});
+
+// Pipeline — estado da ingestão para o dashboard
+app.MapGet("/api/pipeline/status", async (AeiDbContext db) =>
+{
+    var pubs = await db.SocialPublications.CountAsync();
+    var analyses = await db.ContentAnalyses.CountAsync();
+    var links = await db.PublicationEntityLinks.CountAsync();
+    var runs = await db.CollectionRuns.OrderByDescending(r => r.StartedAt).Take(10).ToListAsync();
+    return Results.Ok(new { publications = pubs, analyses, entityLinks = links, recentRuns = runs });
+});
+
 app.MapPost("/api/demo/publish", async (IPublishEndpoint bus, ITopicProducer<DemoEventMessage> kafka, CancellationToken ct) =>
 {
     var msg = new DemoTaskMessage

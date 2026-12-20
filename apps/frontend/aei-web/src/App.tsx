@@ -1,2 +1,2 @@
-import Status from "./pages/Status";
-export default function App() { return <Status />; }
+import Dashboard from "./pages/Dashboard";
+export default function App() { return <Dashboard />; }
