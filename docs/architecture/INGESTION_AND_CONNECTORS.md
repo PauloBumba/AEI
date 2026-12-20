@@ -321,3 +321,51 @@ O scheduler arranca cada `CollectionRun` em momentos diferentes, por plataforma 
 | Quem decide? | Scheduler + `CollectionRun` regista cada execução |
 
 > **Regra:** o sistema nunca "persegue" as plataformas em tempo real — coleta em **janelas escalonadas** e o pipeline aguenta o atraso porque o broker retém tudo. Tempo real absoluto não é o objetivo; cobertura completa e ordenada é.
+
+## 13. O processo completo — ponta a ponta e onde está o gargalo
+
+### 13.1 O fluxo completo (do coletor ao cidadão)
+
+```
+┌─ ENTRADA ──────────────────────────────────────────────────────────┐
+│ Scheduler → Coletor FB/TikTok/YT/X ──► Kafka aei.social.<plat>.v1  │
+│ Import CNE/media ────────────────► RabbitMQ aei.ingest.*          │
+└──────────────────────────────────┬────────────────────────────────┘
+                                   ▼
+┌─ PROCESSAMENTO ───────────────────────────────────────────────────┐
+│ Normalização (dedup, hash, schema) → SocialPublication             │
+│ Enriquecimento IA (entity-link, sentimento, território)            │
+│   → ContentAnalysis + PublicationEntityLink                        │
+│ Agregação por janela → AttentionMetric                             │
+└──────────────────────────────────┬────────────────────────────────┘
+                                   ▼
+┌─ SAÍDA ───────────────────────────────────────────────────────────┐
+│ Postgres (read model) → Redis cache → API → Portal/Sinais/Prev.   │
+│ Research Desk: pergunta → sessão → LLM → resposta com citações     │
+└────────────────────────────────────────────────────────────────────┘
+```
+
+### 13.2 Os gargalos — por ordem de severidade real
+
+| # | Gargalo | Onde | Números medidos | Mitigação já definida |
+|---|---|---|---|---|
+| 1 | **LLM/Ollama (enriquecimento IA)** | Sentimento, entity-link, embeddings | ~1–10s por publicação dependendo do modelo | Fila dedicada `aei.nlp.*`; paralelizar por tipo; modelo pequeno local primeiro; batch onde possível |
+| 2 | **Escrita Postgres unitária** | Normalização se gravar 1 a 1 | ~310 rows/s medido vs **72k rows/s em lote** | Regra: lotes de 500–1000 linhas por SaveChanges — **230× mais rápido** |
+| 3 | **API externa das redes** | Coleta | Rate limits FB/TikTok/X — fora do nosso controlo | Janelas escalonadas + backpressure (secção 12) — o broker absorve o atraso |
+| 4 | **Embeddings pgvector** | Research Desk | Search vetorial ~10–100ms por query | Índice HNSW; volume baixo (só documentos indexados, não publicações brutas) |
+| 5 | **Cache stampede** | Leitura | Cold ~80–150ms vs warm ~2–4ms | Lock por chave / TTL com jitter (secção 11) |
+
+### 13.3 O que NÃO é gargalo (verificado)
+
+- **Kafka/RabbitMQ** — 100k msgs/dia = ~1 msg/s; brokers aguentam milhões/s. Folga total.
+- **Leituras do portal** — Redis serve ~98%; p95 warm ~2–4ms medido.
+- **Joins SQL** — ~1.8ms com dados seeded; read model evita joins ao vivo sobre publicações.
+- **Coordenação** — locks Redis são operações de ~1ms, raras (só jobs singleton).
+
+### 13.4 O elo mais fraco — honesto
+
+**O pipeline inteiro pode encher se a IA não acompanhar.** Cenário: coletor traz 100k publicações/dia → normalização grava em minutos (lotes) → mas o Ollama classifica ~2–5k/hora → **lag de dias** no `aei.nlp.*`.
+
+Isto é **by design aceitável**: o Kafka retém tudo, o `AttentionMetric` agrega só o que já foi enriquecido, e o dashboard mostra `CollectionRun`/`InboxMessage` com o lag visível. Mas a decisão de capacidade real é: **quantas GPUs/CPU para o Ollama** — essa é a pergunta que define se o sistema aguenta o volume de 2027.
+
+> **Resumo:** o banco e as filas têm folga enorme; o gargalo é a **IA local** — e a arquitetura já está preparada para isso (filas isoladas, lag visível, agregação incremental). O número que falta medir é: publicações/dia esperadas × throughput do modelo de sentimento escolhido.
