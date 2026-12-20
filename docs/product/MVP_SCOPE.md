@@ -58,10 +58,10 @@ Entregar uma primeira versão pública **confiável e preditiva**: plataforma de
 
 O AEI nasce com **limites claros entre módulos, contratos de integração e processamento assíncrono**. Porém:
 
-- **Kafka** → adiado até os conectores distribuídos entrarem (pós-MVP).
-- **Múltiplos workers de IA / cluster** → adiado.
-- **Kubernetes** → adiado (ADR 0008).
-- **RabbitMQ + MassTransit** → candidato para filas de coleta/processamento desde a Entrega 1 — a ingestão de publicações justifica assíncrono.
+- **Kafka** → faz parte da arquitetura oficial (v1.3); entra na fase de ingestão com contratos de eventos definidos — não como requisito de escala desde o dia 1.
+- **Múltiplos workers de IA / cluster** → fases posteriores (escala).
+- **Kubernetes** → adiado (ADR 0008) até produção o justificar.
+- **RabbitMQ + MassTransit + Outbox** → sim, desde a Entrega 1 — filas de trabalho tipadas para workers.
 - **PostgreSQL + PostGIS + pgvector + MinIO + Redis** → base desde o início.
 
 Isto não diminui o objetivo distribuído/paralelo/resiliente (ADR 0002): implementa-se e mede-se cada mecanismo quando necessário.

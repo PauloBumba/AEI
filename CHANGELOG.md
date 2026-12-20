@@ -78,3 +78,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/).
 ### Changed (fluxo canónico do pipeline, 2026-12-19)
 - `docs/architecture/PLATFORM_ARCHITECTURE.md` — nova secção "Fluxo canónico do pipeline": Fontes → Conectores → Kafka dados_brutos → Ingestor → domínio AnaliseRedeSocial → PostgreSQL+Outbox → RabbitMQ pipeline_llm_queue → executores IA (vLLM/Ollama/APIs) → PostgreSQL inteligência eleitoral. Estado honesto: desenho alvo, componentes entram só quando implementados.
 - `docs/adr/0001-stack-e-broker.md` — Kafka reaberto para avaliação na Entrega 1 (coleta = núcleo do produto v1.3); RabbitMQ mantém-se para pipeline_llm_queue.
+
+### Changed (arquitetura distribuída oficial, 2026-12-19)
+- `docs/architecture/PLATFORM_ARCHITECTURE.md` — nova secção "Arquitetura oficial — Distributed Intelligence Architecture": 8 camadas, responsabilidade por tecnologia (Kafka=stream, RabbitMQ=tasks, MassTransit=abstração, Redis=não-persistência), 7 tipos de workers, confiabilidade (Outbox/Inbox/idempotência/DLQ), distribuição em 5 clusters, roadmap de 7 fases.
+- `docs/product/MVP_SCOPE.md` — Kafka faz parte da arquitetura oficial; RabbitMQ+MassTransit+Outbox desde Entrega 1.
+- Decisões resolvidas: .NET 10 LTS, EF Core, Identity, Kafka+RabbitMQ híbrido, Redis cache-aside, scikit-learn/XGBoost/PyTorch para analytics.

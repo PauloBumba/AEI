@@ -95,50 +95,110 @@ flowchart LR
 | Eventos (pós-MVP) | API/Worker → RabbitMQ → consumidores | AMQP |
 | Observabilidade | todos → OTEL → Prometheus/Grafana | OTLP |
 
-## 3. Decisões de arquitetura (resumo dos ADRs)
+## 4. Arquitetura oficial — Distributed Intelligence Architecture (v1.3)
 
-| ADR | Decisão | Estado |
+> Aprovada em 2026-12-19. AEI = plataforma de inteligência eleitoral **orientada a eventos, distribuída e paralela**. Detalhes por domínio em `DISTRIBUTED_ARCHITECTURE.md`.
+
+### 4.1 Visão em camadas
+
+```
+1. Fontes        Facebook · YouTube · TikTok · X · Notícias · Sites oficiais · Documentos · Pesquisas
+2. Coleta        API Connectors · Scrapers autorizados · Python Collectors · Scheduler
+3. Event Stream  Apache Kafka — tópicos: dados_brutos, noticias, redes_sociais, documentos, eventos
+4. Processamento 4A Data: validação, limpeza, dedup, normalização, geolocalização fundamentada
+                 4B AI: NLP, sentimento, tópicos, entidades, tendências
+5. Orquestração  RabbitMQ + MassTransit — filas independentes, workers escaláveis, retry,
+                 idempotência, controle de concorrência
+6. Motores       6A AI Engine: Python/FastAPI/ML/LLM — Ollama, vLLM, APIs externas
+                 6B Analytics Engine: estatística, séries temporais, modelos preditivos, backtesting
+7. Persistência  PostgreSQL · PostGIS · pgvector · MinIO · Redis
+8. Apresentação  Portal público · AI Research Desk · Dashboard eleitoral · Administração
++ Transversal    OpenTelemetry, Prometheus, Grafana, Loki, segurança, auditoria, monitoramento de filas
+```
+
+### 4.2 Responsabilidade de cada tecnologia (regra de ouro)
+
+| Tecnologia | Papel | Não é |
 |---|---|---|
-| 0001 | Stack: .NET + React + Python; Kafka pós-MVP | Aceite |
-| 0002 | Distribuído/paralelo (8 domínios) — pós-MVP | Aceite como direção |
-| 0004 | PostgreSQL + PostGIS + pgvector + MinIO + Redis | Aceite |
-| 0005 | IA = RAG simples primeiro; orquestração pós-MVP | Aceite |
-| 0010 | Modelo de domínio (pessoa≠candidato≠cargo) | **Aceite — oficial** |
-| 0009 | Modelo preditivo | **Suspenso** (AEI não prevê) |
+| **Kafka** | Stream contínuo de eventos; retenção, replay, consumer groups | Não é BD transacional |
+| **RabbitMQ** | Distribuição de tarefas a workers (ACK, retry, DLQ) | Não é stream |
+| **MassTransit** | Abstração .NET: consumers, Outbox/Inbox, retry | Não é broker |
+| **Redis** | Cache, locks, rate limit, dedup temporário | Não é persistência de eventos críticos |
+| **PostgreSQL** | Fonte durável: negócio + Outbox | — |
+| **PostGIS** | Inteligência territorial (21 províncias, municípios) | — |
+| **pgvector** | Embeddings e pesquisa semântica (Research Desk) | — |
+| **MinIO** | Objetos: PDFs, imagens, ficheiros originais | — |
+| **Ollama/vLLM** | Inferência local (privacidade, custo zero) | — |
+| **APIs externas** | Inferência externa quando local falha numa tarefa | — |
+| **scikit-learn/XGBoost/PyTorch** | Modelos estatísticos e preditivos, backtesting | — |
 
-## 4. Fronteiras do MVP
+**Porquê Kafka + RabbitMQ juntos:** Kafka resolve fluxo contínuo de eventos (ingestão, replay, múltiplos consumidores); RabbitMQ resolve distribuição de tarefas individuais (analisar publicação, gerar embedding, classificar notícia). Ex.: 50 mil publicações → Kafka → processador valida/grava → publica tarefas no RabbitMQ → workers analisam em paralelo sem bloquear a coleta.
 
-**Dentro do MVP:** monólito modular (.NET API + Worker + FastAPI IA), Postgres único, MinIO, Redis, RabbitMQ (só se justificado), Docker Compose local, portal público + admin + research.
+### 4.3 Tipos de workers (filas independentes)
 
-**Fora do MVP:** Kubernetes (ADR 0008 adiado), microsserviços (ADR 0002 direção), Kafka, dados de redes sociais, previsão, notificações.
+- Worker de limpeza e normalização
+- Worker de identificação de candidatos e partidos
+- Worker de análise de sentimento
+- Worker de classificação de assuntos
+- Worker de extração de eventos
+- Worker de embeddings e indexação
+- Worker de análise estatística e preditiva
 
-## 5. Requisitos não funcionais
+Cada fila tem **seu próprio limite de concorrência** — não fixar `PrefetchCount=1` global (protege GPU mas desperdiça tarefas leves). Paralelismo ≠ 100 chamadas simultâneas numa GPU que só aguenta 4.
 
-- **Performance:** cache Redis para leitura pública; índices em territory/election/status
-- **Segurança:** JWT admin + convites; rate limit público; validação de uploads; segredos fora do código
-- **Privacidade:** sessão anónima no Research Desk; sem tracking de visitantes
-- **Resiliência:** backups Postgres; versionamento impede perda de histórico
-- **Observabilidade:** health checks, logs estruturados, métricas — base desde o início
+### 4.4 Confiabilidade
+
+| Mecanismo | Garantia |
+|---|---|
+| Outbox (PostgreSQL) | Estado + evento na mesma transação |
+| Inbox | Reconhecer mensagens já processadas |
+| Idempotência | Mesmo efeito não executa 2× |
+| Retry + Circuit Breaker | Falhas temporárias vs. serviços em baixo |
+| DLQ | Isola mensagens não processáveis |
+| Rate Limiting | Respeita limites das APIs/provedores |
+
+### 4.5 Distribuição lógica (produção)
+
+- **Cluster A — Aplicação:** API .NET, frontend, admin, auth, gateway
+- **Cluster B — Dados/mensageria:** Kafka, RabbitMQ, PostgreSQL, Redis, MinIO
+- **Cluster C — Processamento:** workers Python (NLP, analytics, embeddings, ML)
+- **Cluster D — IA:** Ollama/vLLM, GPU, modelos locais
+- **Cluster E — Observabilidade:** Prometheus, Grafana, OTel Collector, Loki
+
+Em dev: tudo em Docker Compose numa máquina. Em produção: distribuição conforme orçamento/capacidade.
+
+## 5. Roadmap de implementação (fases)
+
+1. **Fundação** — monorepo, .NET 10, React, Python, PostgreSQL, contratos de eventos.
+2. **Ingestão** — conectores autorizados, Kafka, persistência bruta, deduplicação.
+3. **Processamento** — RabbitMQ, MassTransit, workers independentes.
+4. **Inteligência** — NLP, LLM, embeddings, análise territorial, modelos estatísticos.
+5. **Escala** — testes de carga, filas, concorrência, particionamento, horizontal.
+6. **Produção** — distribuição em servidores, K8s quando justificado, observabilidade, recuperação.
+7. **Previsão eleitoral** — backtesting, calibração, estimativas 2027.
+
+> Sem metas de "milhões msg/s" como requisito inicial — medir com testes reais.
 
 ## 6. Decisões técnicas — RESOLVIDAS (2026-12-19, v1.3)
 
 | # | Decisão | Escolha | Justificativa |
 |---|---|---|---|
-| 1 | Versão .NET | **.NET 10 LTS** | Suporte até nov/2028; .NET 8 já fora de suporte (nov/2026) |
-| 2 | ORM | **Entity Framework Core** | Produtividade, migrações, LINQ; Dapper só se hotspot futuro |
-| 3 | Banco | **PostgreSQL + PostGIS + pgvector** | Fonte única: dados + geo + vetores RAG |
-| 4 | Migrations | **EF Core Migrations** | Versionadas com o código; `db/migrations` para SQL crítico |
-| 5 | Auth admin | **ASP.NET Core Identity** | Nativo, sem JWT caseiro; convites por token de Identity |
-| 6 | Cache | **Redis — cache-aside** para leitura pública + rate limiting | TTLs curtos em endpoints quentes; invalidação por evento |
-| 7 | Mensageria | **RabbitMQ + MassTransit — SIM, desde já** | Ingestão de publicações e análise IA são assíncronos por natureza (v1.3) |
-| 8 | Modelo IA do RAG | **Pendente — golden dataset decide** | Default proposto: embeddings locais (bge-m3/e5) + Ollama LLM; avaliar qualidade antes de fixar |
+| 1 | Versão .NET | **.NET 10 LTS** | Suporte até nov/2028 |
+| 2 | ORM | **Entity Framework Core** | Produtividade, migrações, LINQ |
+| 3 | Banco | **PostgreSQL + PostGIS + pgvector** | Fonte única: dados + geo + vetores |
+| 4 | Migrations | **EF Core Migrations** | Versionadas com o código |
+| 5 | Auth admin | **ASP.NET Core Identity** | Nativo, sem JWT caseiro |
+| 6 | Cache | **Redis — cache-aside** + rate limiting | TTLs curtos; não é persistência crítica |
+| 7 | Mensageria | **Kafka (stream) + RabbitMQ/MassTransit (tasks) + Outbox** | Híbrido justificado: fluxo de eventos vs. filas de trabalho |
+| 8 | Modelo IA do RAG | **Pendente — golden dataset decide** | Default: embeddings locais + Ollama; avaliar antes de fixar |
 
 ## 7. O que isto significa para o monorepo (confirmado)
 
-- `backend/` = solution .NET 10: `AEI.Domain`, `AEI.Application`, `AEI.Infrastructure`, `AEI.Api`, `AEI.Worker` (consumidores RabbitMQ: ingestão de publicações, análise de sinais, agregação)
-- `ai-service/` = Python/FastAPI: RAG + classificadores de sinais (sentimento/entidades/temas)
-- `frontend/` = SPA React+TS+Vite: portal público + `/admin` (Identity) + `/research`
-- `db/` = EF Core Migrations + seed controlado
-- `infra/` = docker-compose: postgres+postgis+pgvector, minio, redis, rabbitmq, ollama
+- `backend/` = solution .NET 10: `AEI.Domain`, `AEI.Application`, `AEI.Infrastructure`, `AEI.Api`, `AEI.Worker` (MassTransit consumers)
+- `ai-service/` = Python/FastAPI: RAG + classificadores + analytics (scikit-learn/XGBoost)
+- `workers/` = Python workers por tipo de tarefa (NLP, sentimento, embeddings, agregação)
+- `frontend/` = SPA React+TS+Vite: portal público + `/admin` + `/research`
+- `db/` = EF Core Migrations + seed
+- `infra/` = docker-compose: postgres+postgis+pgvector, minio, redis, **kafka, rabbitmq**, ollama + observabilidade
 
-**Próximo passo:** Entrega 1 — scaffolding do monorepo conforme `DDD_CQRS_CLEAN.md`.
+**Próximo passo:** Entrega 1 — scaffolding do monorepo conforme `DDD_CQRS_CLEAN.md` + contratos de eventos.
