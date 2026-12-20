@@ -21,7 +21,7 @@ import json, psycopg2
 from datetime import datetime, timezone, timedelta
 
 PG = dict(host="localhost", port=5433, dbname="aei", user="aei", password="aei_dev_password")
-MODEL_NAME, MODEL_VERSION = "aei-attention-v0", "0.3.0"
+MODEL_NAME, MODEL_VERSION = "aei-attention-v0", "0.4.0"
 WINDOW_DAYS = 7
 
 def main():
@@ -38,9 +38,10 @@ def main():
         cur.execute('''INSERT INTO "PredictionModels" ("Name","Version","Methodology","IsActive")
                        VALUES (%s,%s,%s,true) RETURNING "Id"''',
                     (MODEL_NAME, MODEL_VERSION,
-                     "score=Σ_prov share_prov×pop_prov/pop_total; "
-                     "blend com sondagem mais recente: w=min(0.65,sample/2000×recência); "
-                     "fontes: ProvinceGuess×EntityLinks×Analyses×Population + PollingResults"))
+                     "score=Σ_prov share×pop/pop_total; "
+                     "províncias sem sinal social → prior=resultado 2022; "
+                     "blend com sondagem: w=min(0.65,sample/2000×recência); "
+                     "fontes: ProvinceGuess×EntityLinks×Analyses×Population + PollingResults + OfficialResults2022"))
         model_id = cur.fetchone()[0]
 
     cur.execute('SELECT "Id","Year" FROM "Elections" WHERE "Year"=2027')
@@ -87,15 +88,32 @@ def main():
         pubs_c[cid] = pubs_c.get(cid, 0) + n_pubs
 
     # score nacional = Σ_prov share[c,p] × peso_pop[p]
-    scores = {}
-    prov_detail = {}
-    for prov, cands in att.items():
+    # v0.4: províncias SEM sinal social usam o resultado oficial 2022 como prior
+    # (evita que províncias sem dados "não votem" — viés de cobertura)
+    cur.execute('''SELECT lower(p."Name"), c."Id", o."Percentage"
+                   FROM "OfficialResults" o
+                   JOIN "Elections" e ON e."Id"=o."ElectionId" AND e."Year"=2022
+                   JOIN "Provinces" p ON p."Id"=o."ProvinceId"
+                   JOIN "Candidates" c ON c."Id"=o."CandidateId"''')
+    prior_raw = {}
+    for name, cid, pct in cur.fetchall():
+        prior_raw.setdefault(name, {})[cid] = prior_raw.setdefault(name, {}).get(cid, 0.0) + float(pct or 0)
+    prior = {prov: {cid: s / sum(cands.values()) for cid, s in cands.items()}
+             for prov, cands in prior_raw.items() if sum(cands.values()) > 0}
+
+    scores, prov_detail, prior_used = {}, {}, []
+    for prov in pop:                                   # todas as províncias com população
         w = pop[prov] / total_pop
-        tot = prov_tot[prov] or 1.0
-        for cid, s in cands.items():
-            share = s / tot
-            scores[cid] = scores.get(cid, 0.0) + share * w
-            prov_detail.setdefault(cid, []).append((prov, round(share * 100, 1)))
+        if prov in att:                                # há sinal social → usa atenção
+            tot = prov_tot[prov] or 1.0
+            for cid, s in att[prov].items():
+                share = s / tot
+                scores[cid] = scores.get(cid, 0.0) + share * w
+                prov_detail.setdefault(cid, []).append((prov, round(share * 100, 1)))
+        elif prov in prior:                            # sem sinal → prior 2022
+            prior_used.append(prov)
+            for cid, share in prior[prov].items():
+                scores[cid] = scores.get(cid, 0.0) + share * w
     total_score = sum(scores.values()) or 1.0
     att_pct = {cid: raw / total_score * 100 for cid, raw in scores.items()}
 
@@ -138,8 +156,9 @@ def main():
     snapshot = {
         "window_days": WINDOW_DAYS, "method": "pop-weighted attention + poll anchor",
         "poll": poll_info, "poll_weight": round(w_poll, 3),
-        "provinces_with_data": len(att), "population_total": total_pop,
-        "limitations": "atenção≠voto; ProvinceGuess=estimativa IA; blend linear v0.3",
+        "provinces_with_data": len(att), "provinces_prior_2022": len(prior_used),
+        "population_total": total_pop,
+        "limitations": "atenção≠voto; ProvinceGuess=estimativa IA; prior 2022 onde falta sinal; blend linear v0.4",
     }
     cur.execute('INSERT INTO "PredictionRuns" ("ModelId","ElectionId","RunAt","InputSnapshot") VALUES (%s,%s,%s,%s) RETURNING "Id"',
                 (model_id, election_id, now.isoformat(), json.dumps(snapshot)))
@@ -177,7 +196,7 @@ def main():
     # saída legível
     cur.execute('SELECT "Id","FullName" FROM "Candidates"')
     id2name = dict(cur.fetchall())
-    print(f"═══ PREVISÃO {election_year} — run #{run_id} ({MODEL_NAME} v{MODEL_VERSION}, {WINDOW_DAYS}d, {len(att)} províncias) ═══\n")
+    print(f"═══ PREVISÃO {election_year} — run #{run_id} ({MODEL_NAME} v{MODEL_VERSION}, {WINDOW_DAYS}d, {len(att)} provs c/ sinal + {len(prior_used)} c/ prior 2022) ═══\n")
     print(f"{'Candidato':32s} {'% estimado':>10s} {'intervalo':>18s} {'pubs':>5s}  top províncias")
     for cid, pct, margin, n_pubs in estimates:
         tops = sorted(prov_detail.get(cid, []), key=lambda x: -x[1])[:3]
