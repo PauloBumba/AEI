@@ -171,3 +171,42 @@ Regras do scheduler:
 - **Escrita nunca direta**: coletor e workers só falam com brokers; só o worker de persistência escreve no Postgres (em lotes).
 
 > **Resumo:** o scheduler decide *quando* coletar; as filas Kafka/RabbitMQ são os "elevadores" entre estágios — cada um anda à sua velocidade, nada se perde, e o portal só vê o resultado final já agregado e publicado.
+
+## 10. Coordenação distribuída — locks e singletons com Redis
+
+### 10.1 Onde o lock distribuído é mesmo necessário
+
+Nem tudo precisa de lock — Kafka consumer groups já distribuem partições automaticamente. Lock Redis é para os casos que o broker **não** resolve:
+
+| Caso | Problema sem lock | Solução |
+|---|---|---|
+| **Scheduler/Orquestrador** | 2 instâncias do scheduler → 2 `CollectionRun` duplicados da mesma plataforma | `SET aei:lock:scheduler:<platform> <runId> NX PX <ttl>` — só um corre de cada vez |
+| **Agregador de janela** | 2 réplicas agregam a mesma janela → `AttentionMetric` duplicado | lock por `(scope, windowStart)` durante o cálculo |
+| **Importação oficial** | 2 workers importam o mesmo CSV CNE → resultados duplicados | lock por `(electionId, sourceHash)` |
+| **Publicação de previsão** | 2 runs publicam estimativas do mesmo modelo/janela | lock por `(modelId, window)` na transição `draft→published` |
+| **Job único de manutenção** | backup, reindex pgvector, partição nova | lock global `aei:lock:maintenance` |
+
+### 10.2 Como funciona (padrão)
+
+```
+SET aei:lock:<recurso> <ownerId> NX PX <ttl_ms>
+  → OK: tens o lock → executas → DEL no fim (ou deixa expirar)
+  → nil: outro worker tem → saltas ou esperas com retry/backoff
+```
+
+Regras:
+- **TTL sempre** — se o dono morrer, o lock expira sozinho (nunca lock eterno).
+- **Owner token** — o valor é um ID único; só o dono faz `DEL` (comparar antes de apagar — evita libertar lock alheio).
+- **Idempotência por baixo** — o lock evita duplicação, mas a constraint única no Postgres (`PlatformId+ExternalContentId`, chave natural de resultados) é a última linha de defesa.
+- **Fencing** — para jobs longos, guardar `fencingToken` (epoch) e validar antes de escrever.
+
+### 10.3 O que NÃO precisa de lock Redis
+
+| Já resolvido por | |
+|---|---|
+| Kafka consumer groups | distribuição de partições entre réplicas do mesmo consumer |
+| RabbitMQ competing consumers | uma mensagem vai para um só consumidor |
+| Constraints únicas Postgres | dedup final de publicações/resultados |
+| `SELECT ... FOR UPDATE` / advisory locks | transações curtas dentro do próprio Postgres |
+
+> **Resumo:** Redis lock = "só um por vez" para trabalho agendado/ Singleton (scheduler, agregador de janela, importação, publicação). Dentro do fluxo de mensagens, o broker já distribui — lock só onde há coordenação de *quando* e *quem*, não de *como*.
