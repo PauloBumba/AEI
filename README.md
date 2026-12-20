@@ -1,12 +1,43 @@
 # AEI — Angola Election Intelligence
 
-> **Em resumo:** o AEI é a plataforma angolana que organiza e mede a inteligência do ciclo eleitoral de **2027** — junta resultados oficiais, história eleitoral e sinais das redes sociais, e transforma tudo em informação verificável e previsões **com incerteza declarada**. Aberta a todos, **sem login**.
+## A plataforma que transforma conversa política em inteligência verificável
 
-Angola vai às urnas em 2027 e a conversa política migrou para as redes. O AEI existe para que essa conversa — e os dados oficiais — possam ser **acompanhadas, comparadas e questionadas com método**, por qualquer pessoa.
+**Angola decide o seu futuro em 2027. O AEI garante que essa decisão seja informada.**
 
-## O que qualquer pessoa pode fazer
+Em Angola, a política já não acontece só nos comícios — acontece no Facebook, no TikTok, no YouTube e no X. Milhões de publicações, reações e debates que ninguém consegue ler, medir ou comparar. Ao mesmo tempo, os resultados oficiais e a história eleitoral estão dispersos, em formatos difíceis de consultar e sem ligação entre si.
 
-Sem criar conta:
+O **AEI (Angola Election Intelligence)** resolve isto: é a plataforma pública que **recolhe, organiza, mede e prevê** — juntando fontes oficiais, história eleitoral e sinais das redes sociais numa só ferramenta de inteligência.
+
+### O problema que resolvemos
+
+| Sem o AEI | Com o AEI |
+|---|---|
+| Resultados oficiais perdidos em PDFs e portais | Resultados por província/município, pesquisáveis, sempre com fonte |
+| Conversa política invisível nas redes | Sinais medidos por plataforma, região e candidato |
+| Previsões = achismo ou propaganda | Estimativas com probabilidade, intervalo de incerteza e histórico de acertos |
+| História eleitoral fragmentada | 1992–2022 num só lugar, com lacunas declaradas |
+| Perguntas políticas sem resposta | Research Desk que só responde com registos reais e citações |
+
+### O que torna o AEI diferente
+
+- **Aberto a todos, sem login** — cidadão, jornalista, estudante, investigador, campanha. A informação eleitoral pertence a todos.
+- **Honesto por desenho** — menções não são votos, popularidade online não é intenção de voto, e toda previsão mostra o seu grau de incerteza. As nossas falhas de previsão ficam públicas.
+- **Rastreável** — cada número tem fonte. Se não há dados, dizemos que não há dados.
+- **Angolano e territorial** — desenhado para as 21 províncias, a divisão administrativa real e a realidade política de Angola.
+
+### Para quem é
+
+**Cidadãos** que querem acompanhar 2027 com método · **jornalistas e investigadores** que precisam de fontes citáveis · **estudantes e analistas** que estudam a democracia angolana · **campanhas e partidos** que querem medir a sua presença digital com as mesmas regras para todos · **instituições** que precisam de dados eleitorais fiáveis.
+
+### O que pode fazer hoje — sem criar conta
+
+1. **Acompanhar o ciclo eleitoral 2027** — preparação, registo eleitoral, candidatos, propostas, acontecimentos, votação e resultados.
+2. **Explorar sinais e previsões** — menções, sentimento e alcance por plataforma/região/candidato; estimativas de cenários com probabilidade e intervalo de incerteza (ADR 0009).
+3. **Consultar a história eleitoral** — eleições de 1992 a 2022, com contexto, fontes e lacunas declaradas.
+4. **Explorar resultados** — por eleição, partido, província e município, sempre com fonte e estado de validação.
+5. **Conhecer partidos e candidatos** — biografias, trajetórias, programas e declarações documentados.
+6. **Investigar com geografia** — painéis por território com a divisão administrativa vigente em cada época.
+7. **Usar o AI Research Desk** — perguntas em linguagem natural com citações verificáveis, limites de uso e indicação de incerteza.
 
 1. **Acompanhar o ciclo eleitoral 2027** — preparação, registo eleitoral, candidatos, propostas, acontecimentos, votação e resultados.
 2. **Explorar sinais e previsões** — menções, sentimento e alcance por plataforma/região/candidato; estimativas de cenários com probabilidade e intervalo de incerteza (ADR 0009).
