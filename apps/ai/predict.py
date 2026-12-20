@@ -115,6 +115,18 @@ def main():
         poll_pct = {r[2]: float(r[3]) / raw_sum * 100 for r in poll_rows if r[2]}
         poll_info = f"{sample} entrevistas, campo até {field_end.date()}, w={w_poll:.2f}"
 
+    # calibração: sugestão mais recente de calibrate.py (<90 dias) sobrepõe a fórmula
+    cur.execute('''SELECT "Value","Details" FROM "BacktestResults"
+                   WHERE "Metric"='poll_weight_suggestion'
+                     AND "Details"::jsonb->>'at' >= %s
+                   ORDER BY "Id" DESC LIMIT 1''',
+                ((now - timedelta(days=90)).isoformat(),))
+    cal = cur.fetchone()
+    if cal:
+        learned = float(cal[0])
+        w_poll = max(w_poll, min(0.8, learned))   # calibração só pode subir a exigência de sondagem
+        poll_info = (poll_info or "sem sondagem") + f" · calibrado={learned:.2f}"
+
     # blend final: w_poll×sondagem + (1−w_poll)×atenção
     all_cids = set(att_pct) | set(poll_pct)
     final_pct = {cid: w_poll * poll_pct.get(cid, 0.0) + (1 - w_poll) * att_pct.get(cid, 0.0)
