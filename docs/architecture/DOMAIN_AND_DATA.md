@@ -1,6 +1,6 @@
 # Domínio e modelo de dados do AEI
 
-> ⚠️ **PARCIALMENTE OBSOLETO (2026-12-19):** este documento reflete a visão anterior (previsão via menções em redes sociais). O **modelo de domínio oficial** é `../data/DOMAIN_MODEL.md` (ADR 0010), derivado da especificação v1.2 + módulo 2027. Mantido como histórico — as secções de eventos Kafka e modelo preditivo aplicam-se apenas ao pós-MVP.
+> ⚠️ **PARCIALMENTE OBSOLETO (2026-12-19):** documento histórico da fase v1.2. A visão preditiva foi **reativada** na v1.3 — o modelo de domínio oficial continua `../data/DOMAIN_MODEL.md` (ADR 0010, agora com secção 9 de sinais/predição). Mantido como histórico; para o estado atual ver `PLATFORM_ARCHITECTURE.md` e `../data/TABLE_INVENTORY.md`.
 >
 > Estado original: proposta para discussão.
 

@@ -1,11 +1,11 @@
 # Arquitetura do AEI
 
-> **Alinhado com a especificação v1.2 + módulo 2027** (Fase 1, 2026-12-19). Substitui a versão anterior centrada em previsão via redes sociais.
+> **Alinhado com a especificação v1.3** — plataforma de inteligência eleitoral **preditiva**: redes sociais como fonte primária de sinais + base histórica + previsões com incerteza (ADR 0009 reativado).
 > Modelo de domínio oficial: [../data/DOMAIN_MODEL.md](../data/DOMAIN_MODEL.md) (ADR 0010).
 
 ## Princípios
 
-1. **Orientado a eventos quando necessário** — processamento assíncrono existe desde o início, mas Kafka só entra com necessidade comprovada (pós-MVP).
+1. **Orientado a eventos** — Kafka (stream) + RabbitMQ (filas) via MassTransit desde a fundação; ver `EVENT_DRIVEN_ARCHITECTURE.md`.
 2. **Recolha separada de análise** — coletores nunca falam com a IA diretamente.
 3. **IA substituível** — modelos atrás de interface própria; MVP usa RAG simples (Python/FastAPI + pgvector).
 4. **Privacidade por desenho** — sem login público; anonimização; só dados públicos.
@@ -25,24 +25,25 @@
 | Orquestração local | Docker Compose | Ambiente reproduzível |
 | Observabilidade | OpenTelemetry + Prometheus + Grafana | Logs, métricas, traces |
 
-## Arquitetura alvo (pós-MVP)
+## Arquitetura oficial (v1.3)
 
-A visão distribuída/paralela/resiliente em 8 domínios está aceite como direção (ADR 0002) e detalhada em [DISTRIBUTED_ARCHITECTURE.md](DISTRIBUTED_ARCHITECTURE.md). Ela governa a **evolução**: ingestão de fontes públicas, monitoramento de acontecimentos/declarações, atenção pública (menções) e inteligência territorial avançada — **sempre** com as regras anti-enviesamento da especificação.
+A arquitetura distribuída/paralela/resiliente é a **arquitetura oficial** (ADR 0002), detalhada em [DISTRIBUTED_ARCHITECTURE.md](DISTRIBUTED_ARCHITECTURE.md), [EVENT_DRIVEN_ARCHITECTURE.md](EVENT_DRIVEN_ARCHITECTURE.md) e [PLATFORM_ARCHITECTURE.md](PLATFORM_ARCHITECTURE.md). Governa: ingestão de fontes públicas e redes sociais, monitoramento de acontecimentos/declarações, atenção pública e inteligência territorial — **sempre** com as regras anti-enviesamento da especificação (menções ≠ votos, localização ≠ autor, incerteza visível).
 
-## Fluxo de dados (MVP)
+## Fluxo de dados (visão atual)
 
 ```
-Fontes oficiais/documentos
-   → [Admin/operator insere ou importa]
-   → [Validação humana] → [PostgreSQL]
-   → [API pública] → [Portal + Dashboards]
-   → [Documentos → embeddings → pgvector] → [Research Desk RAG] → respostas com citações
+Fontes oficiais + redes sociais + documentos
+   → [Coletores/conectores] → [Kafka aei.*] → [Workers] → [IA: entidades/sentimento/temas]
+   → [PostgreSQL+pgvector] → [API pública] → [Portal + Sinais + Previsões + Research Desk]
+   → [Motor preditivo] → estimativas com incerteza → /2027/previsoes
 ```
 
-## Pós-MVP (quandojustificado)
+## Evolução (fases posteriores)
 
-- Conectores de fontes públicas → Kafka (`aei.content.raw`) → workers → atenção pública/menções.
-- Menções = `SourceClaim` com `territory_id` só quando localização verificável — nunca inferida.
+- Kubernetes/cluster multi-máquina (ADR 0008 — só com gatilhos de justificação).
+- Detetor de bots/astroturfing (fase posterior, risco declarado no ADR 0009).
+- Modelo estatístico completo (Camada 3) quando houver dados suficientes.
+- Menções territoriais = `MentionTerritoryLink` só com evidência — localização de publicação ≠ localização do autor.
 - Nada de "previsão de vencedor" — o AEI não produz previsões próprias.
 
 ## Decisões pendentes

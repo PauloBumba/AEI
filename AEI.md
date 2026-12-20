@@ -121,6 +121,7 @@ Ver [PROJECT_STATUS.md](PROJECT_STATUS.md) para o estado verificável de cada á
 | Detalhe técnico do produto | [docs/product/PRODUCT_MASTER.md](docs/product/PRODUCT_MASTER.md) · [FUNCTIONAL_SPECIFICATION.md](docs/product/FUNCTIONAL_SPECIFICATION.md) (v1.3) |
 | Ver casos de uso e fluxos | [docs/architecture/USE_CASES.md](docs/architecture/USE_CASES.md) · [docs/diagrams/](docs/diagrams/) |
 | Ver o DER (entidades e relações) | [docs/architecture/ERD.md](docs/architecture/ERD.md) · [docs/diagrams/erd.mmd](docs/diagrams/erd.mmd) |
+| Ver todas as tabelas e relações | [docs/data/TABLE_INVENTORY.md](docs/data/TABLE_INVENTORY.md) · [docs/diagrams/tables-map.mmd](docs/diagrams/tables-map.mmd) |
 | Saber como os dados entram | [docs/data/ELECTORAL_DATA_INGESTION.md](docs/data/ELECTORAL_DATA_INGESTION.md) (eleitoral) · [SOCIAL_COLLECTION_SPEC.md](docs/product/SOCIAL_COLLECTION_SPEC.md) (redes) |
 | Saber como as previsões funcionam | [docs/product/PREDICTION_SPEC.md](docs/product/PREDICTION_SPEC.md) · [ADR 0009](docs/adr/0009-modelo-preditivo.md) |
 | Arquitetura técnica | [PLATFORM_ARCHITECTURE.md](docs/architecture/PLATFORM_ARCHITECTURE.md) + 14 docs em `docs/architecture/` |
