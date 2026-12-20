@@ -32,6 +32,16 @@ public static class SeedData
         ("CUA", "Cuando", "Mavinga"),
     };
 
+    // População estimada por província (INE ~2024, arredondada) — base de ponderação territorial.
+    private static readonly Dictionary<string, long> ProvincePopulations = new()
+    {
+        ["BGO"] = 450_000, ["BGU"] = 2_700_000, ["BIE"] = 1_900_000, ["CAB"] = 800_000,
+        ["CNN"] = 1_000_000, ["CNO"] = 1_200_000, ["CUS"] = 2_050_000, ["HUA"] = 2_150_000,
+        ["HUI"] = 3_200_000, ["LUA"] = 8_700_000, ["LNO"] = 900_000, ["LSU"] = 1_100_000,
+        ["MAL"] = 1_750_000, ["MOX"] = 1_100_000, ["NAM"] = 500_000, ["UIG"] = 1_600_000,
+        ["ZAI"] = 1_100_000, ["ICB"] = 400_000, ["MXL"] = 400_000, ["CUB"] = 700_000, ["CUA"] = 600_000,
+    };
+
     // Partidos com assento na AN 2022 + principais concorrentes (fonte: CNE / apuramento nacional).
     private static readonly (string Acronym, string Name, int FoundedYear)[] Parties =
     {
@@ -76,7 +86,11 @@ public static class SeedData
         if (!await db.Provinces.AnyAsync())
         {
             foreach (var (code, name, capital) in Provinces)
-                db.Provinces.Add(new Province { Code = code, Name = name, Capital = capital });
+                db.Provinces.Add(new Province
+                {
+                    Code = code, Name = name, Capital = capital,
+                    Population = ProvincePopulations.GetValueOrDefault(code),
+                });
         }
 
         if (!await db.Elections.AnyAsync())

@@ -7,6 +7,7 @@ public class Province
     public string Code { get; set; } = "";      // BGO, CNO, ...
     public string Name { get; set; } = "";
     public string? Capital { get; set; }
+    public long? Population { get; set; }       // estimativa INE — base de ponderação
 }
 
 public class Election
