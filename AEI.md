@@ -117,7 +117,8 @@ Ver [PROJECT_STATUS.md](PROJECT_STATUS.md) para o estado verificável de cada á
 
 | Preciso de... | Documento |
 |---|---|
-| Entender o produto | [docs/product/PRODUCT_MASTER.md](docs/product/PRODUCT_MASTER.md) · [FUNCTIONAL_SPECIFICATION.md](docs/product/FUNCTIONAL_SPECIFICATION.md) (v1.3) |
+| **Entender tudo, em linguagem simples** | **[docs/product/PRODUCT_GUIDE.md](docs/product/PRODUCT_GUIDE.md)** — problema, solução, IA, objetivos, demonstração, metodologias |
+| Detalhe técnico do produto | [docs/product/PRODUCT_MASTER.md](docs/product/PRODUCT_MASTER.md) · [FUNCTIONAL_SPECIFICATION.md](docs/product/FUNCTIONAL_SPECIFICATION.md) (v1.3) |
 | Ver casos de uso e fluxos | [docs/architecture/USE_CASES.md](docs/architecture/USE_CASES.md) · [docs/diagrams/](docs/diagrams/) |
 | Ver o DER (entidades e relações) | [docs/architecture/ERD.md](docs/architecture/ERD.md) · [docs/diagrams/erd.mmd](docs/diagrams/erd.mmd) |
 | Saber como os dados entram | [docs/data/ELECTORAL_DATA_INGESTION.md](docs/data/ELECTORAL_DATA_INGESTION.md) (eleitoral) · [SOCIAL_COLLECTION_SPEC.md](docs/product/SOCIAL_COLLECTION_SPEC.md) (redes) |

@@ -7,6 +7,7 @@
 | README.md | Identidade e entrada | `README.md` | ✅ | P0 |
 | PROJECT_STATUS.md | Estado real | `PROJECT_STATUS.md` | ✅ | P0 |
 | PRODUCT_VISION.md | Visão | `docs/product/` | ✅ | P0 |
+| PRODUCT_GUIDE.md | Guia do produto para todos (problema, solução, IA, objetivos, metodologias) | `docs/product/` | ✅ criado | P0 |
 | PRODUCT_MASTER.md | Documento central | `docs/product/` | ✅ | P0 |
 | FUNCTIONAL_SPECIFICATION.md | Spec funcional v1.2 | `docs/product/` | ✅ | P0 |
 | ELECTION_2027_SPEC.md | Módulo 2027 | `docs/product/` | ✅ | P0 |

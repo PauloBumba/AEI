@@ -18,6 +18,8 @@ O **AEI (Angola Election Intelligence)** resolve isto: é a plataforma pública 
 | História eleitoral fragmentada | 1992–2022 num só lugar, com lacunas declaradas |
 | Perguntas políticas sem resposta | Research Desk que só responde com registos reais e citações |
 
+> **Guia completo:** [docs/product/PRODUCT_GUIDE.md](docs/product/PRODUCT_GUIDE.md) explica o problema, a solução, o papel da IA e das redes sociais, objetivos, demonstração prática e metodologias — para qualquer pessoa.
+
 ### O que torna o AEI diferente
 
 - **Aberto a todos, sem login** — cidadão, jornalista, estudante, investigador, campanha. A informação eleitoral pertence a todos.
