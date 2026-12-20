@@ -15,7 +15,7 @@ flowchart LR
         OT[Operador técnico]
     end
 
-    subgraph Portal público - sem login
+    subgraph PortalPublico["Portal público — sem login"]
         UC1[Consultar história e eleições]
         UC2[Ver resultados por território]
         UC3[Explorar partidos e candidatos]
@@ -26,7 +26,7 @@ flowchart LR
         UC15[Explorar sinais e previsões]
     end
 
-    subgraph Administração - login obrigatório
+    subgraph Administracao["Administração — login obrigatório"]
         UC8[Gerir eleições/resultados]
         UC9[Gerir partidos/pessoas/candidaturas]
         UC10[Gerir documentos e fontes]

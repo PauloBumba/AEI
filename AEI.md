@@ -41,7 +41,7 @@ flowchart LR
         F3[Imprensa e documentos]
     end
 
-    subgraph Plataforma AEI
+    subgraph PlataformaAEI["Plataforma AEI"]
         C[Coleta e validação<br/>conectores + agendador]
         K{{Kafka<br/>eventos em tempo real}}
         W[Workers especializados<br/>limpeza · entidades · sentimento<br/>temas · território]

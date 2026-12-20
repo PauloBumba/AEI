@@ -34,7 +34,7 @@ flowchart TD
         D5["📥 Coletores sociais<br/>FB/YT/X/TikTok estruturados · 11 testes ✓"]
     end
 
-    subgraph Em curso
+    subgraph EmCurso
         E1["🔄 Entrega 2 — dados eleitorais<br/>falta fonte oficial CNE (B5)"]
     end
 
@@ -45,7 +45,7 @@ flowchart TD
         F4["⏳ Previsões — aguarda dados da Ent. 7"]
     end
 
-    Feito --> Em curso --> Falta
+    Feito --> EmCurso --> Falta
 ```
 
 > **Estado atual:** fundação técnica implementada (monorepo, Docker Compose, .NET 10, React, Python, Kafka+RabbitMQ via MassTransit) e modelo de dados da Entrega 2 escrito. Ver [PROJECT_STATUS.md](PROJECT_STATUS.md).
