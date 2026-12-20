@@ -57,3 +57,6 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/).
 
 ### Notes
 - Nenhuma funcionalidade implementada. Fase de conceção/documentação.
+
+### Changed (README atualizado, 2026-12-19)
+- `README.md` — reescrito: foco no ciclo 2027, nova arquitetura MVP (sem ingestão de redes sociais), stack alinhada, estrutura do repo atual+alvo, documentos-chave, casos de uso, roadmap de entregas e links para toda a documentação nova.
