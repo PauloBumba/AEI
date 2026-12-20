@@ -55,3 +55,14 @@
 - `Candidacy` com transição de estado inválida → rejeitada.
 - Resultado `null` vs `0` vs `unknown` → distinguidos corretamente.
 - Resposta de IA com citação para registo inexistente → rejeitada.
+
+## 11. Testes de arquitetura distribuída (v1.3)
+
+- **Contrato de eventos:** schema validation, versionamento, `correlation_id` propagado.
+- **Outbox/Inbox:** "gravou e publicou" na mesma transação; dedup de reentregas.
+- **Idempotência:** mesmo `event_id`/`task_id` não executa efeito 2×.
+- **Resiliência:** retry com backoff, circuit breaker, DLQ isola inválidos.
+- **Concorrência:** limites por tipo de tarefa; sem `PrefetchCount=1` global.
+- **Carga:** benchmark real (tamanho msg, retenção, hardware, consumidores) — sem metas arbitrárias.
+- **Integração .NET↔Python:** contrato HTTP das filas/API de IA; `model_version` presente.
+- **Territorial:** atribuição só com evidência; `territory_confidence` declarada.

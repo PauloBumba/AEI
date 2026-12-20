@@ -83,3 +83,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/).
 - `docs/architecture/PLATFORM_ARCHITECTURE.md` — nova secção "Arquitetura oficial — Distributed Intelligence Architecture": 8 camadas, responsabilidade por tecnologia (Kafka=stream, RabbitMQ=tasks, MassTransit=abstração, Redis=não-persistência), 7 tipos de workers, confiabilidade (Outbox/Inbox/idempotência/DLQ), distribuição em 5 clusters, roadmap de 7 fases.
 - `docs/product/MVP_SCOPE.md` — Kafka faz parte da arquitetura oficial; RabbitMQ+MassTransit+Outbox desde Entrega 1.
 - Decisões resolvidas: .NET 10 LTS, EF Core, Identity, Kafka+RabbitMQ híbrido, Redis cache-aside, scikit-learn/XGBoost/PyTorch para analytics.
+
+### Added (especificação de arquitetura distribuída, 2026-12-19)
+- `docs/architecture/EVENT_DRIVEN_ARCHITECTURE.md` — tópicos Kafka, filas RabbitMQ, contrato de evento versionado, correlação, reprocessamento, garantias.
+- `docs/architecture/MESSAGING_AND_RESILIENCE.md` — responsabilidades Kafka/RabbitMQ/MassTransit/Redis, Outbox/Inbox, idempotência, retry, circuit breaker, DLQ, concorrência por tarefa.
+- `docs/architecture/DISTRIBUTED_PROCESSING.md` — 9 tipos de workers, escalonamento horizontal, backpressure, limites GPU/CPU, autoscaling por métricas, testes de carga.
+- `docs/architecture/AI_PIPELINE.md` — 3 áreas de IA (NLP/LLM/ML), 10 passos por publicação, seleção de modelos, distinções metodológicas, calibração.
+- `docs/architecture/DATA_ARCHITECTURE.md` — papéis PostgreSQL/PostGIS/pgvector/MinIO/Redis/Kafka, não-duplicação.
+- `docs/architecture/DEPLOYMENT_ARCHITECTURE.md` — Docker Compose → 5 clusters → K8s quando justificado.
+- `docs/architecture/OBSERVABILITY.md` — OTel/Prometheus/Grafana/Loki, instrumentação, dashboards, correlação.
+- `docs/architecture/SECURITY_ARCHITECTURE.md` — acesso, Identity, privacidade, proteção, conformidade.
+- `docs/product/TESTING_STRATEGY.md` — +secção 11: testes de arquitetura distribuída.
