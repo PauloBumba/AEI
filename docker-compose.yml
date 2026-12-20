@@ -9,6 +9,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-aei}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aei_dev_password}
       POSTGRES_DB: ${POSTGRES_DB:-aei}
+    # pg_stat_statements: tracking de tempo por query (ver docs/operations/PERFORMANCE_BASELINE.md)
+    command: postgres -c shared_preload_libraries=pg_stat_statements
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -76,7 +78,7 @@ services:
     restart: unless-stopped
     command: redis-server --appendonly yes
     ports:
-      - "6379:6379"
+      - "${REDIS_PORT:-6379}:6379"
     volumes:
       - aei-redis:/data
     healthcheck:

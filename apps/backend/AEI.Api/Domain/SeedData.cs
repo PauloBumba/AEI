@@ -99,15 +99,27 @@ public static class SeedData
                 new SocialPlatform { Code = "x", Name = "X (Twitter)", ApiStatus = "requires_credentials" });
         }
 
+        // Persiste a base antes das queries — FirstOrDefaultAsync lê da BD,
+        // não do change tracker (elections/provinces/platforms acabados de adicionar).
+        await db.SaveChangesAsync();
+
         // ===== Partidos, coligação, candidatos e resultados 2022 =====
         if (!await db.Parties.AnyAsync())
         {
             foreach (var (acronym, name, founded) in Parties)
                 db.Parties.Add(new Party { Acronym = acronym, Name = name, FoundedAt = new DateTime(founded, 1, 1, 0, 0, 0, DateTimeKind.Utc) });
 
+            await db.SaveChangesAsync();   // candidatos precisam da coligação já persistida
+        }
+
+        if (!await db.Coalitions.AnyAsync())
+        {
             var election2022 = await db.Elections.FirstOrDefaultAsync(e => e.Year == 2022);
             if (election2022 is not null)
+            {
                 db.Coalitions.Add(new Coalition { Name = "CASA-CE", ElectionId = election2022.Id });
+                await db.SaveChangesAsync();
+            }
         }
 
         if (!await db.Candidates.AnyAsync())

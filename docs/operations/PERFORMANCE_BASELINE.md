@@ -60,6 +60,21 @@ Com o volume atual (dezenas de linhas) tudo é sub-milissegundo a poucos ms. **O
 - Joins do modelo eleitoral — dados pequenos e indexados
 - Redis para dados quentes — já implementado e medido
 
+## 6.1 Tempos por query dentro do PostgreSQL (pg_stat_statements)
+
+Ativado via `shared_preload_libraries` no compose + `CREATE EXTENSION pg_stat_statements`.
+
+```sql
+SELECT calls, round(mean_exec_time::numeric,2) AS media_ms,
+       round(max_exec_time::numeric,2) AS max_ms, left(query,70) AS query
+FROM pg_stat_statements
+WHERE query NOT LIKE '%pg_stat_statements%'
+ORDER BY mean_exec_time DESC LIMIT 20;
+```
+
+> Prova real do efeito do cache: após requests repetidos, o Postgres regista
+> quase zero queries novas — o Redis serve ~98% do tráfego.
+
 ## 7. Como reproduzir
 
 ```bash

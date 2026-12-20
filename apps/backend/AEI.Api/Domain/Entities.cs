@@ -235,3 +235,253 @@ public class CollectionRun
     public string? Error { get; set; }
     public string? CorrelationId { get; set; }
 }
+
+// ===== Pessoas e mandatos =====
+public class Person
+{
+    public int Id { get; set; }
+    public string FullName { get; set; } = "";
+    public string? Slug { get; set; }
+    public DateTime? BirthDate { get; set; }
+    public string? Biography { get; set; }
+}
+
+public class BiographySection
+{
+    public int Id { get; set; }
+    public Person Person { get; set; } = null!;
+    public int PersonId { get; set; }
+    public string Section { get; set; } = "";       // formação|carreira|obras|...
+    public string Content { get; set; } = "";
+    public string? SourceReference { get; set; }
+}
+
+public class PartyMembership
+{
+    public int Id { get; set; }
+    public Person Person { get; set; } = null!;
+    public int PersonId { get; set; }
+    public Party Party { get; set; } = null!;
+    public int PartyId { get; set; }
+    public DateTime? StartedAt { get; set; }
+    public DateTime? EndedAt { get; set; }
+    public string? Role { get; set; }
+}
+
+public class Mandate
+{
+    public int Id { get; set; }
+    public Person Person { get; set; } = null!;
+    public int PersonId { get; set; }
+    public string Office { get; set; } = "";        // presidente|deputado|governador|...
+    public string? TerritoryCode { get; set; }
+    public DateTime? StartedAt { get; set; }
+    public DateTime? EndedAt { get; set; }
+    public Election? Election { get; set; }
+    public int? ElectionId { get; set; }
+}
+
+// ===== Ciclo eleitoral =====
+public class ElectionTimelineEntry
+{
+    public int Id { get; set; }
+    public Election Election { get; set; } = null!;
+    public int ElectionId { get; set; }
+    public DateTime Date { get; set; }
+    public string Title { get; set; } = "";
+    public string? Description { get; set; }
+    public string? SourceReference { get; set; }
+}
+
+public class Proposal
+{
+    public int Id { get; set; }
+    public Candidate? Candidate { get; set; }
+    public int? CandidateId { get; set; }
+    public Party? Party { get; set; }
+    public int? PartyId { get; set; }
+    public Election? Election { get; set; }
+    public int? ElectionId { get; set; }
+    public string Title { get; set; } = "";
+    public string? Content { get; set; }
+    public string? SourceReference { get; set; }
+}
+
+// ===== Fontes e proveniência =====
+public class DataSource
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public string Kind { get; set; } = "";          // official|news|social|document|survey
+    public string? Url { get; set; }
+    public string? ReliabilityNote { get; set; }
+    public bool Active { get; set; } = true;
+}
+
+public class SourceClaim
+{
+    public int Id { get; set; }
+    public DataSource Source { get; set; } = null!;
+    public int SourceId { get; set; }
+    public string Claim { get; set; } = "";
+    public string? EntityType { get; set; }
+    public string? EntityReference { get; set; }
+    public string? TerritoryCode { get; set; }
+    public string VerificationStatus { get; set; } = "unverified"; // unverified|verified|disputed|rejected
+    public string? SourceReference { get; set; }
+    public DateTime CollectedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class Document
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = "";
+    public string? DocumentType { get; set; }        // lei|programa|discursos|resultado|...
+    public string? Description { get; set; }
+    public DataSource? Source { get; set; }
+    public int? SourceId { get; set; }
+}
+
+public class DocumentVersion
+{
+    public int Id { get; set; }
+    public Document Document { get; set; } = null!;
+    public int DocumentId { get; set; }
+    public int Version { get; set; }
+    public string? StorageReference { get; set; }   // MinIO key / URL
+    public string? ContentHash { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class Extraction
+{
+    public int Id { get; set; }
+    public DocumentVersion Version { get; set; } = null!;
+    public int DocumentVersionId { get; set; }
+    public string ExtractionType { get; set; } = ""; // text|entities|tables|...
+    public string? ResultJson { get; set; }
+    public string? ModelVersion { get; set; }
+    public DateTime ExtractedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class ValidationRecord
+{
+    public int Id { get; set; }
+    public string EntityType { get; set; } = "";     // claim|extraction|publication|result
+    public int EntityId { get; set; }
+    public string Status { get; set; } = "pending";  // pending|approved|rejected|needs_review
+    public string? Reviewer { get; set; }
+    public string? Notes { get; set; }
+    public DateTime ReviewedAt { get; set; } = DateTime.UtcNow;
+}
+
+// ===== Geografia =====
+public class GeographicUnit
+{
+    public int Id { get; set; }
+    public string Code { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Level { get; set; } = "";          // province|municipality|commune|locality
+    public GeographicUnit? Parent { get; set; }
+    public int? ParentId { get; set; }
+}
+
+public class TerritoryVersion
+{
+    public int Id { get; set; }
+    public GeographicUnit Unit { get; set; } = null!;
+    public int UnitId { get; set; }
+    public DateTime ValidFrom { get; set; }
+    public DateTime? ValidTo { get; set; }
+    public string? GeometryReference { get; set; }   // PostGIS geography — NTS pendente
+    public string? SourceReference { get; set; }
+}
+
+public class TerritorialMapping
+{
+    public int Id { get; set; }
+    public string FromCode { get; set; } = "";
+    public string ToCode { get; set; } = "";
+    public string MappingType { get; set; } = "";    // admin_change|merge|split|rename
+    public DateTime EffectiveFrom { get; set; }
+    public string? SourceReference { get; set; }
+}
+
+// ===== Investigação (Research Desk) =====
+public class ResearchSession
+{
+    public int Id { get; set; }
+    public string? AnonymousId { get; set; }
+    public DateTime StartedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class ResearchQuery
+{
+    public int Id { get; set; }
+    public ResearchSession Session { get; set; } = null!;
+    public int SessionId { get; set; }
+    public string Question { get; set; } = "";
+    public DateTime AskedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class ResearchAnswer
+{
+    public int Id { get; set; }
+    public ResearchQuery Query { get; set; } = null!;
+    public int QueryId { get; set; }
+    public string Answer { get; set; } = "";
+    public string? ModelVersion { get; set; }
+    public DateTime AnsweredAt { get; set; } = DateTime.UtcNow;
+}
+
+public class ResearchCitation
+{
+    public int Id { get; set; }
+    public ResearchAnswer Answer { get; set; } = null!;
+    public int AnswerId { get; set; }
+    public string TargetType { get; set; } = "";     // result|document|claim|publication|metric
+    public int TargetId { get; set; }
+    public string? Snippet { get; set; }
+}
+
+// ===== Governança =====
+public class AdminUser
+{
+    public int Id { get; set; }
+    public string Email { get; set; } = "";
+    public string DisplayName { get; set; } = "";
+    public string Role { get; set; } = "viewer";      // viewer|editor|admin|operator
+    public bool Active { get; set; } = true;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class AuditLog
+{
+    public int Id { get; set; }
+    public string Actor { get; set; } = "";           // user|system|collector
+    public string Action { get; set; } = "";          // create|update|delete|publish|import
+    public string EntityType { get; set; } = "";
+    public int? EntityId { get; set; }
+    public string? BeforeJson { get; set; }
+    public string? AfterJson { get; set; }
+    public DateTime At { get; set; } = DateTime.UtcNow;
+}
+
+// ===== Mensageria (outbox/inbox — Entrega 1+) =====
+public class OutboxMessage
+{
+    public int Id { get; set; }
+    public string Topic { get; set; } = "";
+    public string Payload { get; set; } = "";
+    public DateTime OccurredAt { get; set; } = DateTime.UtcNow;
+    public DateTime? PublishedAt { get; set; }
+}
+
+public class InboxMessage
+{
+    public int Id { get; set; }
+    public string MessageId { get; set; } = "";
+    public string Consumer { get; set; } = "";
+    public DateTime ReceivedAt { get; set; } = DateTime.UtcNow;
+    public string? ProcessingStatus { get; set; }
+}

@@ -23,4 +23,41 @@ public partial class AeiDbContext
     public DbSet<BacktestResult> BacktestResults => Set<BacktestResult>();
     public DbSet<PollingSurvey> PollingSurveys => Set<PollingSurvey>();
     public DbSet<CollectionRun> CollectionRuns => Set<CollectionRun>();
+
+    // Pessoas e mandatos
+    public DbSet<Person> People => Set<Person>();
+    public DbSet<BiographySection> BiographySections => Set<BiographySection>();
+    public DbSet<PartyMembership> PartyMemberships => Set<PartyMembership>();
+    public DbSet<Mandate> Mandates => Set<Mandate>();
+
+    // Ciclo eleitoral
+    public DbSet<ElectionTimelineEntry> ElectionTimelineEntries => Set<ElectionTimelineEntry>();
+    public DbSet<Proposal> Proposals => Set<Proposal>();
+
+    // Fontes e proveniência
+    public DbSet<DataSource> DataSources => Set<DataSource>();
+    public DbSet<SourceClaim> SourceClaims => Set<SourceClaim>();
+    public DbSet<Document> Documents => Set<Document>();
+    public DbSet<DocumentVersion> DocumentVersions => Set<DocumentVersion>();
+    public DbSet<Extraction> Extractions => Set<Extraction>();
+    public DbSet<ValidationRecord> ValidationRecords => Set<ValidationRecord>();
+
+    // Geografia
+    public DbSet<GeographicUnit> GeographicUnits => Set<GeographicUnit>();
+    public DbSet<TerritoryVersion> TerritoryVersions => Set<TerritoryVersion>();
+    public DbSet<TerritorialMapping> TerritorialMappings => Set<TerritorialMapping>();
+
+    // Investigação
+    public DbSet<ResearchSession> ResearchSessions => Set<ResearchSession>();
+    public DbSet<ResearchQuery> ResearchQueries => Set<ResearchQuery>();
+    public DbSet<ResearchAnswer> ResearchAnswers => Set<ResearchAnswer>();
+    public DbSet<ResearchCitation> ResearchCitations => Set<ResearchCitation>();
+
+    // Governança
+    public DbSet<AdminUser> AdminUsers => Set<AdminUser>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
+    // Mensageria
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+    public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
 }
