@@ -1,0 +1,545 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "AEI — Fluxo completo de dados (Angola 2027)",
+    "subtitle": "Fontes → coletores → brokers → pipeline → dados → portal · cada fluxo com a sua fila",
+    "output": "docs/diagrams/aei-fluxo-completo.html",
+    "visual_preset": "blueprint",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1620,
+      800
+    ],
+    "views": [
+      {
+        "id": "entrada",
+        "label": "Entrada — fontes e coleta",
+        "focus": [
+          "fb",
+          "tt",
+          "yt",
+          "x",
+          "cne",
+          "collectors",
+          "kafka"
+        ],
+        "note": "Redes sociais chegam por Kafka; imports oficiais por RabbitMQ. Janelas escalonadas por plataforma."
+      },
+      {
+        "id": "processamento",
+        "label": "Processamento — estágios",
+        "focus": [
+          "kafka",
+          "rmq",
+          "norm",
+          "nlp",
+          "agg",
+          "pg"
+        ],
+        "note": "Normalização → IA → agregação. Cada estágio é um consumer group; falhas vão para DLQ."
+      },
+      {
+        "id": "dados",
+        "label": "Dados — Postgres e Redis",
+        "focus": [
+          "pg",
+          "redis",
+          "norm",
+          "nlp",
+          "agg"
+        ],
+        "note": "Postgres é a fonte de verdade; Redis faz cache, locks e rate limit do LLM."
+      },
+      {
+        "id": "saida",
+        "label": "Saída — o que o cidadão vê",
+        "focus": [
+          "pg",
+          "redis",
+          "api",
+          "portal",
+          "research"
+        ],
+        "note": "API lê do read model + cache. Portal, sinais, previsões e Research Desk."
+      },
+      {
+        "id": "orquestracao",
+        "label": "Orquestração — quem manda",
+        "focus": [
+          "hf",
+          "collectors",
+          "kafka",
+          "rmq"
+        ],
+        "note": "Hangfire dispara runs por cron; locks Redis e backpressure estão nos cards."
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "fb",
+      "type": "external",
+      "label": "Facebook",
+      "sublabel": "Graph API",
+      "pos": [
+        30,
+        140
+      ],
+      "size": [
+        140,
+        56
+      ]
+    },
+    {
+      "id": "tt",
+      "type": "external",
+      "label": "TikTok",
+      "sublabel": "API restrita",
+      "pos": [
+        30,
+        240
+      ],
+      "size": [
+        140,
+        56
+      ]
+    },
+    {
+      "id": "yt",
+      "type": "external",
+      "label": "YouTube",
+      "sublabel": "Data API",
+      "pos": [
+        30,
+        340
+      ],
+      "size": [
+        140,
+        56
+      ]
+    },
+    {
+      "id": "x",
+      "type": "external",
+      "label": "X / Twitter",
+      "sublabel": "API v2",
+      "pos": [
+        30,
+        440
+      ],
+      "size": [
+        140,
+        56
+      ]
+    },
+    {
+      "id": "cne",
+      "type": "external",
+      "label": "CNE · Imprensa · Sondagens",
+      "sublabel": "imports oficiais",
+      "pos": [
+        30,
+        570
+      ],
+      "size": [
+        200,
+        60
+      ]
+    },
+    {
+      "id": "hf",
+      "type": "backend",
+      "label": "Hangfire",
+      "sublabel": "cron + retries · /hangfire",
+      "pos": [
+        260,
+        80
+      ],
+      "size": [
+        160,
+        60
+      ],
+      "tag": "orquestração"
+    },
+    {
+      "id": "collectors",
+      "type": "backend",
+      "label": "Coletores",
+      "sublabel": "1 por plataforma · CollectionRun",
+      "pos": [
+        260,
+        300
+      ],
+      "size": [
+        170,
+        64
+      ],
+      "tag": "workers"
+    },
+    {
+      "id": "kafka",
+      "type": "messagebus",
+      "label": "Kafka",
+      "sublabel": "aei.social.<plat>.v1",
+      "pos": [
+        520,
+        270
+      ],
+      "size": [
+        150,
+        60
+      ],
+      "tag": "streaming"
+    },
+    {
+      "id": "rmq",
+      "type": "messagebus",
+      "label": "RabbitMQ",
+      "sublabel": "aei.ingest · nlp · aggregate · DLQ",
+      "pos": [
+        520,
+        480
+      ],
+      "size": [
+        180,
+        60
+      ],
+      "tag": "filas"
+    },
+    {
+      "id": "norm",
+      "type": "backend",
+      "label": "Normalização",
+      "sublabel": "dedup · hash · schema → SocialPublication",
+      "pos": [
+        780,
+        230
+      ],
+      "size": [
+        190,
+        62
+      ]
+    },
+    {
+      "id": "nlp",
+      "type": "backend",
+      "label": "Enriquecimento IA",
+      "sublabel": "LLM · sentimento · entity-link · território",
+      "pos": [
+        780,
+        390
+      ],
+      "size": [
+        200,
+        66
+      ],
+      "tag": "Ollama"
+    },
+    {
+      "id": "agg",
+      "type": "backend",
+      "label": "Agregação",
+      "sublabel": "janelas → AttentionMetric",
+      "pos": [
+        780,
+        560
+      ],
+      "size": [
+        190,
+        60
+      ]
+    },
+    {
+      "id": "pg",
+      "type": "database",
+      "label": "PostgreSQL 17 + PostGIS",
+      "sublabel": "61 tabelas + hangfire.* · :5433",
+      "pos": [
+        1020,
+        330
+      ],
+      "size": [
+        190,
+        66
+      ],
+      "tag": "fonte de verdade"
+    },
+    {
+      "id": "redis",
+      "type": "database",
+      "label": "Redis",
+      "sublabel": "cache · locks · rate limit LLM · :6380",
+      "pos": [
+        1020,
+        520
+      ],
+      "size": [
+        190,
+        62
+      ],
+      "tag": "próprio do AEI"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "API .NET",
+      "sublabel": "localhost:5000 · /hangfire · /swagger",
+      "pos": [
+        1330,
+        331
+      ],
+      "size": [
+        170,
+        64
+      ],
+      "tag": "read model"
+    },
+    {
+      "id": "portal",
+      "type": "frontend",
+      "label": "Portal · Sinais · Previsões",
+      "sublabel": "dados públicos cacheados",
+      "pos": [
+        1330,
+        150
+      ],
+      "size": [
+        190,
+        60
+      ]
+    },
+    {
+      "id": "research",
+      "type": "frontend",
+      "label": "Research Desk (RAG)",
+      "sublabel": "pergunta → LLM → citações",
+      "pos": [
+        1330,
+        470
+      ],
+      "size": [
+        190,
+        60
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Fontes externas",
+      "wraps": [
+        "fb",
+        "tt",
+        "yt",
+        "x",
+        "cne"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Pipeline AEI",
+      "wraps": [
+        "hf",
+        "collectors",
+        "kafka",
+        "rmq",
+        "norm",
+        "nlp",
+        "agg"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Dados",
+      "wraps": [
+        "pg",
+        "redis"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Camada de saída",
+      "wraps": [
+        "api",
+        "portal",
+        "research"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "sched-runs",
+      "from": "hf",
+      "to": "collectors",
+      "label": "dispara runs",
+      "variant": "emphasis",
+      "labelAt": [
+        375,
+        195
+      ]
+    },
+    {
+      "id": "fb-in",
+      "from": "fb",
+      "to": "collectors",
+      "variant": "emphasis"
+    },
+    {
+      "id": "tt-in",
+      "from": "tt",
+      "to": "collectors",
+      "variant": "emphasis"
+    },
+    {
+      "id": "yt-in",
+      "from": "yt",
+      "to": "collectors",
+      "variant": "emphasis"
+    },
+    {
+      "id": "x-in",
+      "from": "x",
+      "to": "collectors",
+      "variant": "emphasis"
+    },
+    {
+      "id": "cne-in",
+      "from": "cne",
+      "to": "rmq",
+      "label": "imports oficiais",
+      "variant": "dashed",
+      "labelAt": [
+        355,
+        558
+      ]
+    },
+    {
+      "id": "collect-kafka",
+      "from": "collectors",
+      "to": "kafka",
+      "label": "eventos por plataforma",
+      "variant": "emphasis",
+      "labelAt": [
+        472,
+        378
+      ]
+    },
+    {
+      "id": "kafka-norm",
+      "from": "kafka",
+      "to": "norm",
+      "label": "consume",
+      "variant": "emphasis",
+      "labelAt": [
+        726,
+        268
+      ]
+    },
+    {
+      "id": "rmq-nlp",
+      "from": "rmq",
+      "to": "nlp",
+      "label": "aei.nlp.*",
+      "variant": "emphasis",
+      "labelAt": [
+        742,
+        468
+      ]
+    },
+    {
+      "id": "norm-pg",
+      "from": "norm",
+      "to": "pg",
+      "variant": "emphasis"
+    },
+    {
+      "id": "nlp-pg",
+      "from": "nlp",
+      "to": "pg",
+      "variant": "emphasis"
+    },
+    {
+      "id": "agg-pg",
+      "from": "agg",
+      "to": "pg",
+      "variant": "emphasis"
+    },
+    {
+      "id": "pg-api",
+      "from": "pg",
+      "to": "api",
+      "label": "read model",
+      "variant": "emphasis",
+      "labelAt": [
+        1270,
+        335
+      ],
+      "route": "straight",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "redis-api",
+      "from": "redis",
+      "to": "api",
+      "label": "cache ~2ms",
+      "variant": "emphasis",
+      "labelAt": [
+        1270,
+        478
+      ]
+    },
+    {
+      "id": "api-portal",
+      "from": "api",
+      "to": "portal",
+      "label": "JSON",
+      "variant": "emphasis",
+      "labelAt": [
+        1440,
+        262
+      ]
+    },
+    {
+      "id": "api-research",
+      "from": "api",
+      "to": "research",
+      "label": "sessão → resposta",
+      "variant": "emphasis",
+      "labelAt": [
+        1440,
+        428
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Brokers — cada um com um papel",
+      "items": [
+        "Kafka: 1 tópico por plataforma — ordem preservada, replay, backpressure",
+        "RabbitMQ: filas por estágio (ingest, nlp, embed, territory, aggregate, predict) + DLQ",
+        "Consumer groups separados = estágios processam em paralelo no seu ritmo"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Dados — números medidos",
+      "items": [
+        "PostgreSQL 17+PostGIS :5433 — 61 tabelas de domínio + schema hangfire.*",
+        "Escrita em lotes de 500–1000 linhas ≈ 72k rows/s (vs 310 unitário)",
+        "Redis próprio :6380 — cache-aside (~98% hit), locks ~1ms, rate limit LLM"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Observação — onde ver cada fluxo",
+      "items": [
+        "Adminer :8082 (tabelas) · Kafbat :8080 (Kafka) · RabbitMQ :15672 (filas)",
+        "RedisInsight :5540 (chaves aei:*) · Hangfire /hangfire · Swagger /swagger",
+        "CollectionRun.correlationId rastreia publicação do coletor ao AttentionMetric"
+      ]
+    }
+  ]
+}
