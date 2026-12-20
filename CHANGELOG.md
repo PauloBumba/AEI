@@ -5,7 +5,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
-### Added (Fase 1 — consolidação documental, 2026-12-19)
+### Added (Fase 2 — documentos oficiais, 2026-12-19)
+- `docs/product/USER_ROLES_AND_PERMISSIONS.md` — RBAC admin, convites, permissões, auditoria.
+- `docs/product/ELECTION_HISTORY.md` — estrutura histórica 1992–2027 com estados de cobertura (sem dados inventados).
+- `docs/product/SOURCE_CATALOG.md` — catálogo de fontes com método de coleta e limitações.
+- `docs/product/DASHBOARD_SPEC.md` — spec de dashboards públicos e separação de tipos de indicador.
+- `docs/product/RESEARCH_DESK_SPEC.md` — spec do Research Desk (RAG, citações, limites, privacidade, avaliação).
+- `docs/product/ADMIN_PANEL_SPEC.md` — spec do painel admin (módulos, state machines, fluxos de aprovação).
+- `docs/product/TESTING_STRATEGY.md` — pirâmide de testes, critérios por entrega, invariantes de dados.
 - `docs/auditoria/AEI_PROJECT_AUDIT.md` — auditoria completa do projeto.
 - `docs/data/DOMAIN_MODEL.md` — modelo de domínio oficial (ADR 0010).
 - `docs/data/DATA_DICTIONARY.md` — dicionário de dados conceitual.
