@@ -72,3 +72,36 @@
 - ~500–1000 exemplos rotulados por tarefa (sentimento, entidades, temas).
 - Decide: modelo de embeddings, LLM local vs. externo, qualidade para português de Angola.
 - Métricas por modelo; alerta de regressão.
+
+## Cache e Redis na camada de IA — 4 níveis
+
+O LLM é o recurso mais caro do sistema. Redis poupa chamadas repetidas em 4 níveis:
+
+### 1. Cache de resposta (pergunta → resposta)
+```
+Research Desk: "quem ganhou 2022?"
+  → GET aei:llm:answer:<hash(pergunta+contexto)>
+  → hit → devolve resposta em ~2ms (zero LLM)
+  → miss → LLM → guarda com TTL (ex.: 24h) → devolve
+```
+Útil para perguntas frequentes ("resultado 2022", "o que é a CASA-CE?").
+
+### 2. Cache semântico (perguntas parecidas)
+Hash exato falha com "quem venceu?" vs "qual o vencedor?". Solução: embedding da pergunta → Redisearch/vector similarity → se distância < threshold, reutiliza resposta do vizinho. Cuidado: só para perguntas factuais estáveis.
+
+### 3. Cache de sentimento/entity-link por publicação
+```
+ContentHash(publicação) → aei:llm:sentiment:<hash>
+  hit → reutiliza (a mesma publicação nunca é classificada 2x)
+```
+Essencial porque reprocessamento/replay do Kafka aconteceria sem isto.
+
+### 4. Rate limit + fila do LLM
+- `INCR aei:llm:ratelimit:<modelo>` com EXPIRE → protege o Ollama de rajadas
+- `BLPOP aei.nlp.*` → workers consomem no ritmo que o modelo aguenta (backpressure natural)
+
+### O que NÃO cachear
+- Previsões em tempo real (mudam a cada janela)
+- Respostas com dados que acabaram de entrar (invalidar por evento)
+
+> **Resumo:** cache exato por hash para o repetível, cache semântico para variações, rate limit para proteger o modelo. O LLM só é chamado uma vez por pergunta/publicação única — todo o resto vem do Redis em milissegundos.
