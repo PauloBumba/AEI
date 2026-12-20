@@ -1,0 +1,140 @@
+%% Mapa visual de tabelas e relacionamentos — docs/data/TABLE_INVENTORY.md
+%% ~62 tabelas por domínio; setas = chave estrangeira (A → B : A pertence a B)
+
+flowchart TB
+    subgraph ID["1 · Identidade e política"]
+        Person["Person"]
+        Party["PoliticalParty"]
+        Candidacy["Candidacy"]
+        Coalition["Coalition"]
+        Mandate["Mandate"]
+        PartyMembership["PartyMembership"]
+    end
+
+    subgraph EL["2 · Eleitoral"]
+        Cycle["ElectionCycle"]
+        Election["Election"]
+        Result["ElectoralResult"]
+        Timeline["ElectionTimelineEntry"]
+        Proposal["ElectionProposal"]
+    end
+
+    subgraph GEO["3 · Geografia"]
+        GeoUnit["GeographicUnit"]
+        TerrV["TerritoryVersion"]
+        TerrMap["TerritorialMapping"]
+    end
+
+    subgraph SRC["4 · Fontes e proveniência"]
+        Source["Source"]
+        Claim["SourceClaim"]
+        Doc["Document"]
+        DocVer["DocumentVersion"]
+        Event["PoliticalEvent"]
+        Statement["PublicStatement"]
+    end
+
+    subgraph SOC["5 · Sinais públicos"]
+        Platform["SocialPlatform"]
+        Monitor["MonitorTarget"]
+        Pub["SocialPublication"]
+        EntLink["PublicationEntityLink"]
+        Analysis["ContentAnalysis"]
+        Attention["AttentionMetric"]
+        CollRun["CollectionRun"]
+    end
+
+    subgraph PRE["6 · Preditivo"]
+        PModel["PredictionModel"]
+        PRun["PredictionRun"]
+        PEst["PredictionEstimate"]
+        PScen["PredictionScenario"]
+        Backtest["BacktestResult"]
+        Survey["PollingSurvey"]
+    end
+
+    subgraph RES["7 · Research Desk"]
+        RSession["ResearchSession"]
+        RQuery["ResearchQuery"]
+        RAnswer["ResearchAnswer"]
+        RCite["ResearchCitation"]
+    end
+
+    subgraph GOV["8 · Governança"]
+        Admin["AdminUser"]
+        Role["Role"]
+        Audit["AuditLog"]
+        PubStatus["PublicationStatus"]
+    end
+
+    subgraph INFRA["9 · Infra"]
+        Outbox["OutboxMessage"]
+        Inbox["InboxMessage"]
+    end
+
+    %% Núcleo: geografia é transversal
+    GeoUnit --> TerrV --> TerrMap
+    TerrV -.->|"vigente na data"| Result
+    TerrV -.->|"só com evidência"| Attention
+
+    %% Eleitoral liga identidade+geografia+fontes
+    Cycle --> Election
+    Election --> Result
+    Election --> Timeline
+    Election --> Proposal
+    Result --> Party
+    Result --> Candidacy
+    Result --> TerrV
+    Result --> Source
+    Election --> Candidacy
+    Candidacy --> Person
+    Candidacy --> Party
+    Candidacy --> Coalition
+    Coalition --> Party
+    Party --> PartyMembership --> Person
+
+    %% Fontes sustentam tudo
+    Source --> Claim
+    Source --> Doc
+    Doc --> DocVer
+    Claim --> Person
+    Claim --> Election
+    Statement --> Source
+    Event --> Person
+
+    %% Sinais alimentam predição e pesquisa
+    Platform --> Pub
+    Platform --> Monitor
+    Monitor --> CollRun
+    Pub --> EntLink
+    Pub --> Analysis
+    EntLink --> Person
+    EntLink --> Party
+    Attention --> Person
+    Attention --> TerrV
+
+    %% Preditivo consome sinais+resultados oficiais
+    PModel --> PRun --> PEst
+    PRun --> PScen
+    PEst --> Person
+    PEst --> TerrV
+    Backtest --> PModel
+    Backtest --> Result
+    Survey --> Person
+
+    %% Research Desk só cita registos reais
+    RSession --> RQuery --> RAnswer --> RCite
+    RCite -.->|"só registos existentes"| Doc
+    RCite -.->|"só registos existentes"| Claim
+    RCite -.->|"só registos existentes"| Result
+
+    %% Governança sobre tudo
+    Admin --> Role
+    Admin --> Audit
+    Audit -.->|"toda ação admin"| Person
+    PubStatus -.->|"rascunho→revisão→publicado"| Result
+    PubStatus -.->|"rascunho→revisão→publicado"| Claim
+
+    %% Mensageria
+    Outbox -.->|"mesma transação"| Pub
+    Inbox -.->|"dedup"| Pub

@@ -14,6 +14,7 @@ Fonte canónica dos diagramas do projeto em formato [Mermaid](https://mermaid.js
 | `architecture.mmd` | Arquitetura geral da plataforma (2 diagramas) | `docs/architecture/PLATFORM_ARCHITECTURE.md` |
 | `use-cases.mmd` | Casos de uso e fluxos (4 diagramas) | `docs/architecture/USE_CASES.md` |
 | `product-map.mmd` | Mapa do produto | `docs/product/PRODUCT_MASTER.md` |
+| `tables-map.mmd` | Mapa visual das ~62 tabelas e relacionamentos por domínio | `docs/data/TABLE_INVENTORY.md` |
 
 ## Como usar
 

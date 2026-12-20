@@ -51,3 +51,30 @@
 ## 8. Princípio de não-duplicação
 
 PostgreSQL é a fonte principal dos dados estruturados; MinIO guarda objetos; Redis é temporário; pgvector atende vetores; Kafka retém brutos. **Não duplicar tudo em vários bancos sem necessidade.**
+
+## 9. Capacidade e desempenho (PostgreSQL)
+
+> Resposta direta: **~62 tabelas é um schema pequeno e saudável** — o número de tabelas não é fator de carga. O Postgres lida com milhares de tabelas; o que consome CPU/IO é volume de linhas, agregações e padrões de query.
+
+### O que realmente pesa
+
+| Risco | Onde aparece | Mitigação |
+|---|---|---|
+| Agregações de sinais | `AttentionMetric` (entidade×território×janela×plataforma) | Pré-agregação por janelas + materialized views |
+| Busca vetorial | pgvector no Research Desk | Índices HNSW/IVFFlat + top-k limitado |
+| Consultas territoriais | PostGIS em painéis | Índices GiST + generalização por zoom |
+| Escrita de ingestão | `SocialPublication` (centenas/milhares por dia) | Particionamento por data quando o volume justificar |
+| Joins profundos | Person→Candidacy→Result | Índices nas FKs (EF gera); consultas públicas filtram `published` cedo |
+
+### Referências honestas
+
+- Dezenas de milhares de linhas por tabela → milissegundos com índices.
+- O volume crítico futuro é `SocialPublication`/`ContentAnalysis` (milhões) — partição + agregação incremental, não menos tabelas.
+- O serviço de IA (embeddings/LLM) consome ordens de grandeza mais CPU/GPU que o banco — o banco faz INSERT/SELECT indexado.
+
+### Práticas já no desenho
+
+- Índices únicos de dedup (`PlatformId+ExternalContentId`, `ContentHash`) — escrita rápida + dedup.
+- Agregados pré-calculados (`AttentionMetric`) em vez de recalcular por pedido.
+- Cache-aside Redis para leituras públicas quentes.
+- Outbox/Inbox no próprio PostgreSQL — sem broker como persistência.
