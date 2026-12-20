@@ -1,6 +1,6 @@
 # ADR 0005 — IA distribuída: pipeline de inferência, modelos e recursos
 
-- **Estado:** Proposto
+- **Estado:** Proposto — **revisto em 2026-12-19** (Fase 1): no MVP a IA é **RAG simples** (Python+FastAPI + pgvector) para o Research Desk — embeddings, recuperação documental, citações. A infraestrutura de inferência distribuída (filas ai.high/ai.normal, GPU pool, reprocessamento) é **pós-MVP**. O princípio de `model_version` e rastreabilidade mantém-se.
 - **Data:** 2026-12-19
 - **Decisores:** Paulo
 - **Base:** domínio 05 de [../architecture/DISTRIBUTED_ARCHITECTURE.md](../architecture/DISTRIBUTED_ARCHITECTURE.md)

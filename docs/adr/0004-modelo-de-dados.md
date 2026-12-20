@@ -1,6 +1,6 @@
 # ADR 0004 — Modelo de dados: PostgreSQL + PostGIS + pgvector
 
-- **Estado:** Proposto
+- **Estado:** Proposto — **revisto em 2026-12-19** (Fase 1): o modelo de **domínio** é agora o ADR 0010 (`docs/data/DOMAIN_MODEL.md`). Este ADR mantém-se apenas como decisão de **stack de dados** (PostgreSQL + PostGIS + pgvector + MinIO + Redis). O rascunho de esquema abaixo é histórico.
 - **Data:** 2026-12-19
 - **Decisores:** Paulo
 - **Base:** rascunho em [../architecture/DOMAIN_AND_DATA.md](../architecture/DOMAIN_AND_DATA.md)

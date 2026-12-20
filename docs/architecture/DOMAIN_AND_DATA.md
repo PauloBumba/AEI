@@ -1,6 +1,8 @@
-# Domínio e modelo de dados do AEI (proposta)
+# Domínio e modelo de dados do AEI
 
-> Status: **proposta para discussão** — nada está implementado. Este documento define os conceitos antes de qualquer código.
+> ⚠️ **PARCIALMENTE OBSOLETO (2026-12-19):** este documento reflete a visão anterior (previsão via menções em redes sociais). O **modelo de domínio oficial** é `../data/DOMAIN_MODEL.md` (ADR 0010), derivado da especificação v1.2 + módulo 2027. Mantido como histórico — as secções de eventos Kafka e modelo preditivo aplicam-se apenas ao pós-MVP.
+>
+> Estado original: proposta para discussão.
 
 ## 1. Conceitos de domínio
 

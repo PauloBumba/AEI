@@ -5,6 +5,24 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added (Fase 1 — consolidação documental, 2026-12-19)
+- `docs/auditoria/AEI_PROJECT_AUDIT.md` — auditoria completa do projeto.
+- `docs/data/DOMAIN_MODEL.md` — modelo de domínio oficial (ADR 0010).
+- `docs/data/DATA_DICTIONARY.md` — dicionário de dados conceitual.
+- `docs/data/GEOGRAPHY_STRATEGY.md` — estratégia geográfica/histórica.
+- `docs/governance/DATA_GOVERNANCE.md` — política de proveniência e validação.
+- `docs/product/ACCESS_CONTROL_POLICY.md` — política de acesso.
+- `docs/product/DOCUMENTS_MATRIX.md` — matriz dos 18+ documentos oficiais.
+- `docs/product/CONTENT_COLLECTION_PLAN.md` — plano de coleta inicial.
+- `docs/api/API_CONTRACTS.md` — contratos conceituais de API.
+- `docs/adr/0010-modelo-de-dominio.md` — ADR aceite do modelo de domínio.
+
+### Changed (Fase 1)
+- `AEI.md` — reescrito: objetivo = enciclopédia + ciclo 2027; remove contradições e links partidos.
+- `docs/architecture/OVERVIEW.md` — reescrito alinhado com spec v1.2 (MVP simples; Kafka/K8s pós-MVP).
+- `docs/architecture/DOMAIN_AND_DATA.md` — marcado como parcialmente obsoleto (substituído por DOMAIN_MODEL).
+- ADRs 0001, 0003, 0004, 0005 revistos; 0009 suspenso (sem previsões próprias).
+
 ### Added
 - `docs/architecture/DISTRIBUTED_ARCHITECTURE.md` — documento mestre: 8 domínios (ingestão, mensageria, paralelismo, dados, IA, resiliência, infra, segurança), visão distribuído+paralelo+resilente e roadmap de ADRs.
 - `docs/adr/0002-arquitetura-distribuida.md` — ADR aceite: arquitetura distribuída/paralela/resilente em 8 domínios, com princípio "cada componente distribuído justifica-se por problema real".

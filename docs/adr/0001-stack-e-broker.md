@@ -1,7 +1,7 @@
 # ADR 0001 — Stack tecnológica e broker de eventos
 
-- **Estado:** Proposto (não aprovado)
-- **Data:** 2026-12-19
+- **Estado:** Proposto — **revisto em 2026-12-19** (Fase 1): alinhado com spec v1.2. **Kafka adiado para pós-MVP**; MVP usa RabbitMQ/MassTransit apenas se houver tarefas assíncronas reais. IA = Python+FastAPI (RAG), não apenas Ollama.
+- **Data:** 2026-12-19 (rev. 2026-12-19)
 - **Decisores:** Paulo (pendente)
 
 ## Contexto

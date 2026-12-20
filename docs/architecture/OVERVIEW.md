@@ -1,64 +1,52 @@
-# Arquitetura do AEI (proposta)
+# Arquitetura do AEI
 
-> Status: **proposta em validação** — ainda não aprovada por ADR. Ver `../adr/`.
+> **Alinhado com a especificação v1.2 + módulo 2027** (Fase 1, 2026-12-19). Substitui a versão anterior centrada em previsão via redes sociais.
+> Modelo de domínio oficial: [../data/DOMAIN_MODEL.md](../data/DOMAIN_MODEL.md) (ADR 0010).
 
 ## Princípios
 
-1. **Orientado a eventos** — dados fluem por filas; nenhum componente depende de chamadas síncronas entre si.
-2. **Recolha separada de análise** — coletores nunca falam com a IA diretamente; há um pipeline de dados no meio.
-3. **IA substituível** — a camada de modelos (Ollama, APIs externas) fica atrás de uma interface própria para permitir troca sem reescrever o pipeline.
-4. **Privacidade por desenho** — anonimização no pipeline; só dados públicos são recolhidos.
-5. **Validável** — cada previsão deve poder ser comparada com resultados oficiais.
+1. **Orientado a eventos quando necessário** — processamento assíncrono existe desde o início, mas Kafka só entra com necessidade comprovada (pós-MVP).
+2. **Recolha separada de análise** — coletores nunca falam com a IA diretamente.
+3. **IA substituível** — modelos atrás de interface própria; MVP usa RAG simples (Python/FastAPI + pgvector).
+4. **Privacidade por desenho** — sem login público; anonimização; só dados públicos.
+5. **Validável** — toda informação factual tem fonte, verificação e proveniência.
 
-## Componentes
+## Componentes (MVP)
 
-| Componente | Tecnologia proposta | Responsabilidade |
+| Componente | Tecnologia | Responsabilidade |
 |---|---|---|
-| API Gateway / Backend | .NET 8+ (ASP.NET Core) | REST API, autenticação, agregação para o frontend |
-| Workers de ingestão | .NET (MassTransit) | Consumir eventos de coleta, normalizar, persistir |
-| Broker de eventos | Kafka (stream principal) + RabbitMQ (MassTransit, filas de trabalho) | Desacoplamento entre estágios |
-| Cache / estado | Redis | Cache de consultas, deduplicação, estado de coletores |
-| Base de dados | PostgreSQL | Dados eleitorais, conteúdos processados, análises, previsões |
-| Object storage | MinIO | Snapshots, artefactos, exports, ficheiros grandes |
-| Pipeline de IA | Python | Limpeza avançada, embeddings, sentimento, tópicos, scoring |
-| Modelos de IA | Ollama (local) | LLMs para análise de texto em português |
-| Frontend | React + TypeScript + Vite | Dashboard, mapas, séries temporais, relatórios |
-| Observabilidade | A definir (OpenTelemetry + Grafana/Prometheus como candidato) | Logs, métricas, tracing |
+| API Backend | .NET (ASP.NET Core) | REST público `/api/public/*` + admin `/api/admin/*`, auth JWT admin, publicação, auditoria |
+| Frontend | React + TypeScript + Vite | Portal público, dashboards, Research Desk, admin |
+| Serviço de IA | Python + FastAPI | RAG, embeddings, extração documental, respostas com citações |
+| BD principal | PostgreSQL + PostGIS + pgvector | Dados eleitorais, geo, vetores para RAG |
+| Object storage | MinIO | Documentos originais, ficheiros |
+| Cache/rate limit | Redis | Cache de consultas públicas, limites do Research Desk |
+| Mensageria | RabbitMQ + MassTransit | Filas de tarefas (processamento documental, jobs) — se justificável no MVP |
+| Orquestração local | Docker Compose | Ambiente reproduzível |
+| Observabilidade | OpenTelemetry + Prometheus + Grafana | Logs, métricas, traces |
 
-## Fluxo de dados
+## Arquitetura alvo (pós-MVP)
+
+A visão distribuída/paralela/resiliente em 8 domínios está aceite como direção (ADR 0002) e detalhada em [DISTRIBUTED_ARCHITECTURE.md](DISTRIBUTED_ARCHITECTURE.md). Ela governa a **evolução**: ingestão de fontes públicas, monitoramento de acontecimentos/declarações, atenção pública (menções) e inteligência territorial avançada — **sempre** com as regras anti-enviesamento da especificação.
+
+## Fluxo de dados (MVP)
 
 ```
-[Coletor Facebook] ─┐
-[Coletor X]        ─┼─► [Kafka: topic raw-content] ─► [Worker ingestão]
-[Coletor TikTok]   ─┘                                    │
-                                                        ▼
-                                              [Limpeza + anonimização]
-                                                        │
-                                              [PostgreSQL: contents]
-                                              [Redis: dedup/cache]
-                                                        │
-                                              [Kafka: topic cleaned-content]
-                                                        │
-                                              [Worker IA (Python/Ollama)]
-                                              sentimento · tópicos · narrativas · scoring
-                                                        │
-                                              [PostgreSQL: analyses, predictions]
-                                              [MinIO: exports/snapshots]
-                                                        │
-                                              [API .NET] ─► [Frontend React]
+Fontes oficiais/documentos
+   → [Admin/operator insere ou importa]
+   → [Validação humana] → [PostgreSQL]
+   → [API pública] → [Portal + Dashboards]
+   → [Documentos → embeddings → pgvector] → [Research Desk RAG] → respostas com citações
 ```
 
-## Questões em aberto (a resolver por ADR)
+## Pós-MVP (quandojustificado)
 
-- Kafka vs. RabbitMQ: qual é o papel de cada um? Proposta inicial: Kafka para streams de conteúdo, RabbitMQ para filas de trabalho dos workers via MassTransit. **Precisa de validação.**
-- Como obter dados do Facebook em Angola dentro dos termos da Meta (aprovação B6 pendente).
-- WhatsApp não tem API pública de leitura — fontes alternativas a avaliar.
-- Onde corre a IA: Ollama local vs. APIs externas (custo, privacidade, qualidade em português de Angola).
-- Como validar previsões sem resultados oficiais acessíveis (B5).
-- Licença e termos de uso dos dados recolhidos.
+- Conectores de fontes públicas → Kafka (`aei.content.raw`) → workers → atenção pública/menções.
+- Menções = `SourceClaim` com `territory_id` só quando localização verificável — nunca inferida.
+- Nada de "previsão de vencedor" — o AEI não produz previsões próprias.
 
-## Não-objetivos (por agora)
+## Decisões pendentes
 
-- Prever resultados fora de Angola.
-- Análise de dados privados ou grupos fechados do WhatsApp.
-- Publicar previsões como facto — são estimativas com incerteza declarada.
+- Versão exata do .NET (validar no ambiente — spec diz "validar").
+- RabbitMQ/MassTransit no MVP: só se houver tarefas assíncronas reais (processamento documental é o primeiro candidato).
+- Modelo de IA do RAG (ver ADR 0005 revisto).

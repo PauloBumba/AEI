@@ -1,6 +1,6 @@
 # ADR 0003 — Fontes de dados e viabilidade por rede social
 
-- **Estado:** Proposto — requer investigação legal/técnica antes de aceitar
+- **Estado:** Proposto — **reposicionado em 2026-12-19** (Fase 1): monitoramento de redes fica **pós-MVP** e reorientado como *coleta de informações públicas, acontecimentos, declarações e indicadores de atenção pública* — nunca como indicador de resultado eleitoral. Prioridade atual: fontes oficiais (CNE) e documentos — ver `../product/CONTENT_COLLECTION_PLAN.md`.
 - **Data:** 2026-12-19
 - **Decisores:** Paulo
 

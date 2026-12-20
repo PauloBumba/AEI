@@ -1,6 +1,6 @@
 # ADR 0009 — Modelo preditivo: metodologia de previsão de resultados
 
-- **Estado:** Proposto — a metodologia precisa de validação empírica antes de publicar previsões
+- **Estado:** **Suspenso / pós-MVP** — revisto em 2026-12-19. A spec v1.2 + módulo 2027 determinam que **o AEI não produz previsões próprias de vencedores** nem converte menções em intenção de voto. Este ADR fica como referência para uma eventual fase futura de "indicadores de atenção pública" — que **não é previsão eleitoral**.
 - **Data:** 2026-12-19
 - **Decisores:** Paulo
 - **Base:** secção 4 de [../architecture/DOMAIN_AND_DATA.md](../architecture/DOMAIN_AND_DATA.md)
