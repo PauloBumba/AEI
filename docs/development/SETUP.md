@@ -72,3 +72,32 @@ Todo o código de mensageria usa **MassTransit** como abstração única:
 - `POST /api/demo/publish` publica nos **dois** brokers (task + event) com o mesmo `CorrelationId`.
 
 Nenhum código usa clientes Kafka/RabbitMQ diretamente — só MassTransit + contratos em `building-blocks/contracts`.
+
+## Coletor de redes sociais (aei_collectors)
+
+Módulo Python independente — corre **fora da API HTTP** como worker.
+
+```bash
+cd apps/ai
+.venv/bin/pip install kafka-python tenacity
+
+# Listar alvos monitorizados
+.venv/bin/python -m aei_collectors list
+
+# Uma ronda de coleta (todas as plataformas configuradas)
+.venv/bin/python -m aei_collectors run-once
+
+# Coleta contínua (intervalo em segundos, default 3600)
+.venv/bin/python -m aei_collectors run-forever 3600
+```
+
+**Credenciais** (por ambiente, nunca no código):
+
+| Variável | Plataforma |
+|---|---|
+| `AEI_FACEBOOK_ACCESS_TOKEN` | Facebook (Graph API) |
+| `AEI_YOUTUBE_API_KEY` | YouTube Data API v3 |
+| `AEI_X_BEARER_TOKEN` | X API v2 |
+| `AEI_TIKTOK_ACCESS_TOKEN` | TikTok (acesso restrito) |
+
+Sem credencial → estado `requires_credentials` (nunca simulação). Eventos Kafka: `aei.social.{raw,validated,rejected,metrics.updated,collection.failed}.v1`. Testes: `.venv/bin/python -m pytest tests_collectors`.
