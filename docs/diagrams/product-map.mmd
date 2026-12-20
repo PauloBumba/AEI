@@ -1,0 +1,19 @@
+%% Fonte canónica: docs/product/PRODUCT_MASTER.md
+%% Gerado a partir do bloco mermaid — editar aqui e sincronizar com o doc.
+
+flowchart TD
+    HOME[/ Página inicial /] --> HIS[/historia/]
+    HOME --> ELE[/eleicoes/]
+    HOME --> RES[/resultados/]
+    HOME --> PAR[/partidos/]
+    HOME --> CAN[/candidatos/]
+    HOME --> DOC[/documentos/]
+    HOME --> GEO[/geografia/]
+    HOME --> IND[/indicadores/]
+    HOME --> RES2[/research/]
+    ELE --> ELEID[/eleicoes/:id/]
+    ELEID --> RESU[/resultados filtrados/]
+    PAR --> PARID[/partidos/:slug/]
+    CAN --> CANID[/candidatos/:slug/]
+    DOC --> DOCID[/documentos/:id/]
+    RES2 --> CIT[Resposta com citações<br/>→ abre documentos/fontes]

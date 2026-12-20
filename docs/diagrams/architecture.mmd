@@ -1,0 +1,64 @@
+%% Fonte canónica: docs/architecture/PLATFORM_ARCHITECTURE.md
+%% Gerado a partir do bloco mermaid — editar aqui e sincronizar com o doc.
+
+flowchart TB
+    subgraph Clientes
+        PUB[Portal público - React]
+        ADM[Admin - React /admin]
+        AI[Research Desk - React /research]
+    end
+
+    subgraph Edge
+        API[.NET API - ASP.NET Core]
+        AIPY[Python FastAPI - IA/RAG]
+    end
+
+    subgraph Dados
+        PG[(PostgreSQL + PostGIS + pgvector)]
+        MINIO[(MinIO - objetos)]
+        REDIS[(Redis - cache/fila)]
+        RABBIT[(RabbitMQ - eventos)]
+        OLLAMA[(Ollama - LLM local)]
+    end
+
+    subgraph Observabilidade
+        OTEL[OpenTelemetry]
+        PROM[Prometheus + Grafana]
+    end
+
+    PUB & ADM & AI --> API
+    API --> AIPY
+    API --> PG
+    API --> MINIO
+    API --> REDIS
+    API --> RABBIT
+    AIPY --> PG
+    AIPY --> OLLAMA
+    API & AIPY --> OTEL
+    OTEL --> PROM
+
+flowchart LR
+    subgraph Fontes
+        FB[Facebook] --- TT[TikTok] --- YT[YouTube] --- X[X]
+        NW[Notícias/Internet] --- OFF[CNE/Oficial/Documentos]
+    end
+
+    subgraph Coleta
+        CON[Conectores e coletores<br/>APIs e mecanismos autorizados]
+    end
+
+    K1[(Kafka<br/>dados_brutos)]
+    ING[Ingestor e processamento<br/>normalização, identificação,<br/>filtragem, classificação]
+    subgraph Domínio
+        ARS[AnaliseRedeSocial<br/>publicações e informações analisadas]
+    end
+    PG1[(PostgreSQL + Outbox)]
+    RAB[(RabbitMQ<br/>pipeline_llm_queue)]
+    subgraph IA
+        EX[Executores de IA<br/>vLLM · Ollama · APIs externas]
+    end
+    PG2[(PostgreSQL<br/>inteligência eleitoral)]
+
+    FB & TT & YT & X & NW & OFF --> CON
+    CON --> K1 --> ING --> ARS
+    ARS --> PG1 --> RAB --> EX --> PG2

@@ -20,7 +20,7 @@ A administração (com login, por convite) gere eleições, resultados, document
 
 **Regra metodológica:** menções, sentimento e intenção de voto não são a mesma coisa — estimativas são calibradas, apresentam incerteza e nunca se apresentam como resultado oficial. Resultados oficiais, pesquisas, observações sociais e análises de IA são categorias separadas — nunca misturadas.
 
-> **Estado atual:** documentação e arquitetura **completas**; nenhuma funcionalidade implementada. Próximo passo: Entrega 1 (fundação). Ver [PROJECT_STATUS.md](PROJECT_STATUS.md).
+> **Estado atual:** fundação técnica implementada (monorepo, Docker Compose, .NET 10, React, Python, Kafka+RabbitMQ via MassTransit) e modelo de dados da Entrega 2 escrito. Ver [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ## Arquitetura geral
 
@@ -35,7 +35,7 @@ CNE/documentos           sentimento/tema)                + modelo preditivo     
                                                       Mensageria: RabbitMQ + MassTransit
 ```
 
-O MVP é um **monólito modular**: API .NET + serviço Python de IA + frontend React, com PostgreSQL como fonte única de verdade. Clean Architecture + DDD + CQRS — ver [docs/architecture/DDD_CQRS_CLEAN.md](docs/architecture/DDD_CQRS_CLEAN.md) e [docs/architecture/PLATFORM_ARCHITECTURE.md](docs/architecture/PLATFORM_ARCHITECTURE.md).
+Arquitetura **dirigida a eventos e distribuída**: API .NET 10 + serviço Python de IA + frontend React, PostgreSQL como fonte durável, **Kafka para streaming de eventos** e **RabbitMQ para filas de tarefas — ambos via MassTransit**. Clean Architecture + DDD + CQRS — ver [docs/architecture/PLATFORM_ARCHITECTURE.md](docs/architecture/PLATFORM_ARCHITECTURE.md), [docs/architecture/EVENT_DRIVEN_ARCHITECTURE.md](docs/architecture/EVENT_DRIVEN_ARCHITECTURE.md) e [docs/architecture/DDD_CQRS_CLEAN.md](docs/architecture/DDD_CQRS_CLEAN.md).
 
 ## Stack tecnológica
 
@@ -46,11 +46,13 @@ O MVP é um **monólito modular**: API .NET + serviço Python de IA + frontend R
 | IA/ML | Python + FastAPI | RAG, embeddings, processamento documental |
 | LLM local | Ollama | Modelos locais para respostas e embeddings |
 | Dados | PostgreSQL (+ PostGIS + pgvector) | Persistência, geo histórica, vetores; MinIO para documentos |
-| Cache/Fila | Redis · RabbitMQ + MassTransit | Cache, rate limit; mensageria só quando justificada |
+| Cache | Redis | Cache-aside, locks, estado temporário — nunca persistência crítica |
+| Mensageria | RabbitMQ + MassTransit | Filas de tarefas (workers) |
+| Streaming | Kafka + MassTransit Rider | Stream de eventos de ingestão e pipeline |
 | Infra | Docker / Docker Compose | Ambiente local reproduzível |
 | Observabilidade | OpenTelemetry · Prometheus · Grafana | Logs, métricas, tracing |
 
-> Kafka e arquitetura distribuída ficam para pós-MVP — ver [docs/architecture/DISTRIBUTED_ARCHITECTURE.md](docs/architecture/DISTRIBUTED_ARCHITECTURE.md) (direção aceite, ADR 0002).
+> Kubernetes e clustering multi-máquina ficam para fases posteriores — ver [docs/architecture/DEPLOYMENT_ARCHITECTURE.md](docs/architecture/DEPLOYMENT_ARCHITECTURE.md) e [ADR 0008](docs/adr/0008-kubernetes.md).
 
 ## Estrutura do repositório (atual + alvo)
 
@@ -69,18 +71,25 @@ AEI/
 │   ├── roadmap/           # ROADMAP por fases
 │   ├── project-progress/  # registos datados
 │   └── auditoria/         # auditoria completa do projeto
-├── backend/               # (Entrega 1) .NET: Domain/Application/Infrastructure/Api/Worker
-├── ai-service/            # (Entrega 5) Python/FastAPI + RAG
-├── frontend/              # (Entrega 1) React+TS+Vite
-├── db/                    # (Entrega 1) migrations + seed
-└── infra/                 # (Entrega 1) docker-compose
+├── apps/
+│   ├── backend/           # .NET 10: AEI.Api (API + MassTransit + EF Core)
+│   ├── frontend/aei-web/  # React + TS + Vite
+│   └── ai/                # Python + FastAPI + aei_collectors
+├── building-blocks/contracts/  # eventos versionados (JSON Schema + exemplos)
+├── infrastructure/        # postgres/init (PostGIS+pgvector), configs
+├── docker-compose.yml     # postgres, kafka, rabbitmq, redis, minio, ollama
+└── docs/diagrams/         # diagramas Mermaid (.mmd) — fonte canónica
 ```
 
 ## Documentos-chave
 
 | Documento | Conteúdo |
 |---|---|
-| [docs/product/FUNCTIONAL_SPECIFICATION.md](docs/product/FUNCTIONAL_SPECIFICATION.md) | Spec funcional **v1.2** — fonte de verdade do produto |
+| [docs/product/FUNCTIONAL_SPECIFICATION.md](docs/product/FUNCTIONAL_SPECIFICATION.md) | Spec funcional **v1.3** — fonte de verdade do produto |
+| [docs/product/SOCIAL_COLLECTION_SPEC.md](docs/product/SOCIAL_COLLECTION_SPEC.md) | Spec de coleta e sinais (Entrega 7) |
+| [docs/product/PREDICTION_SPEC.md](docs/product/PREDICTION_SPEC.md) | Spec de previsões (Entrega 8) |
+| [docs/data/ELECTORAL_DATA_INGESTION.md](docs/data/ELECTORAL_DATA_INGESTION.md) | Ingestão de dados eleitorais (Entrega 2) |
+| [docs/operations/RUNBOOK.md](docs/operations/RUNBOOK.md) | Operação, backup/restauro, homologação |
 | [docs/product/ELECTION_2027_SPEC.md](docs/product/ELECTION_2027_SPEC.md) | Módulo Eleições 2027 — 4 etapas, entidades, prioridades |
 | [docs/data/DOMAIN_MODEL.md](docs/data/DOMAIN_MODEL.md) | Modelo de domínio oficial (ADR 0010) |
 | [docs/architecture/PLATFORM_ARCHITECTURE.md](docs/architecture/PLATFORM_ARCHITECTURE.md) | Arquitetura geral da plataforma |
@@ -108,32 +117,34 @@ Diagrama completo e fluxos em [docs/architecture/USE_CASES.md](docs/architecture
 
 | Entrega | Conteúdo | Estado |
 |---|---|---|
-| 1 | Fundação (monorepo, Docker Compose, backend .NET, frontend React, auth admin) | **Pronta para iniciar** — arquitetura aprovada em docs |
-| 2 | Dados eleitorais (eleições, resultados, partidos, geografia) | Não iniciado |
+| 1 | Fundação (monorepo, Docker Compose, .NET 10, React, Python, Kafka+RabbitMQ) | ✅ Implementada — build OK; runtime Docker pendente |
+| 2 | Dados eleitorais (modelo, seed 21 províncias, ingestão) | 🔄 Em curso — domínio escrito; fonte oficial pendente (B5) |
 | 3 | Portal público | Não iniciado |
 | 4 | Dashboards | Não iniciado |
 | 5 | Research Desk (RAG) | Não iniciado |
 | 6 | Administração | Não iniciado |
-| 7 | Coleta e sinais (conectores, classificação IA, atenção) | Não iniciado |
-| 8 | Previsões (índice de atenção v1, estimativas com incerteza) | Não iniciado |
+| 7 | Coleta e sinais (4 conectores, normalização, eventos Kafka) | 🔄 Estrutura pronta e testada — aguarda credenciais (B6) |
+| 8 | Previsões (atenção→indicadores→modelo calibrado→incerteza) | Não iniciado |
 | 9 | Homologação e publicação | Não iniciado |
 
-Pós-MVP: Kafka, microsserviços, Kubernetes, detetor de bots, modelo estatístico completo — direção em [docs/architecture/DISTRIBUTED_ARCHITECTURE.md](docs/architecture/DISTRIBUTED_ARCHITECTURE.md).
+Pós-MVP: microsserviços em cluster, Kubernetes, detetor de bots, modelo estatístico completo — direção em [docs/architecture/DISTRIBUTED_ARCHITECTURE.md](docs/architecture/DISTRIBUTED_ARCHITECTURE.md) e [ADR 0008](docs/adr/0008-kubernetes.md).
 
 ## Segurança, ética e fontes de dados
 
 - **Privacidade:** apenas dados públicos; anonimização; sessão anónima no Research Desk. Consentimento é bloqueio aberto (B7).
 - **Fontes oficiais:** CNE (resultados), Diário da República, assembleia, governo — fonte exata de resultados a confirmar (B5).
-- **Neutralidade:** mesma cobertura editorial para todos os partidos; sem previsões; menções ≠ votos.
+- **Neutralidade e honestidade preditiva:** mesma cobertura editorial para todos os partidos; previsões sempre com intervalo de incerteza, disclaimer e track record público; menções ≠ votos; atenção digital ≠ intenção de voto.
 - **IA:** preferência por modelos locais (Ollama); citações só de registos existentes — a IA nunca inventa fontes.
 - **Licença:** código reutilizado do InfraControl é MIT, © 2026 Paulo Mário Valente Bumba.
 
 ## Documentação
 
 - [docs/product/](docs/product/) — specs funcionais, acesso, dashboards, admin, testes, matriz
-- [docs/data/](docs/data/) — modelo de domínio, dicionário, geografia
 - [docs/governance/](docs/governance/) — proveniência e validação
-- [docs/architecture/](docs/architecture/) — plataforma, DDD/CQRS, casos de uso, DER, distribuída
+- [docs/architecture/](docs/architecture/) — plataforma, DDD/CQRS, casos de uso, DER, distribuída, eventos, mensageria, IA, observabilidade, segurança
+- [docs/diagrams/](docs/diagrams/) — diagramas Mermaid (.mmd), fonte canónica
+- [docs/data/](docs/data/) — inclui ELECTORAL_DATA_INGESTION (Entrega 2)
+- [docs/operations/](docs/operations/) — runbook operacional
 - [docs/api/](docs/api/) — contratos conceituais de API
 - [docs/adr/](docs/adr/) — decisões de arquitetura
 - [docs/roadmap/](docs/roadmap/) — roadmap por fases

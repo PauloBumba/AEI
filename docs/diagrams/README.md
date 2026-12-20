@@ -1,0 +1,22 @@
+# AEI — Diagramas
+
+Fonte canónica dos diagramas do projeto em formato [Mermaid](https://mermaid.js.org/) (`.mmd`).
+
+## Ficheiros
+
+| Ficheiro | Conteúdo | Deriva de |
+|---|---|---|
+| `erd.mmd` | Diagrama entidade-relacionamento completo (eleitoral + social + previsões) | `docs/architecture/ERD.md` |
+| `architecture.mmd` | Arquitetura geral da plataforma (2 diagramas) | `docs/architecture/PLATFORM_ARCHITECTURE.md` |
+| `use-cases.mmd` | Casos de uso e fluxos (4 diagramas) | `docs/architecture/USE_CASES.md` |
+| `product-map.mmd` | Mapa do produto | `docs/product/PRODUCT_MASTER.md` |
+
+## Como usar
+
+- **Visualizar**: abrir em <https://mermaid.live> (colar o conteúdo) ou usar a extensão Mermaid do editor.
+- **GitHub**: `.mmd` não renderiza diretamente — os diagramas continuam embutidos nos `.md` de origem; estes ficheiros são a fonte para exportar PNG/SVG ou partilhar.
+- **Editar**: preferir editar o `.mmd` e sincronizar o bloco mermaid no documento de origem (ou vice-versa — manter consistência).
+
+## Regra
+
+Todo o diagrama novo do projeto entra primeiro aqui (`docs/diagrams/`) e depois é referenciado no documento temático. Não duplicar diagramas divergentes.

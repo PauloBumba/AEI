@@ -1,0 +1,84 @@
+%% Fonte canónica: docs/architecture/USE_CASES.md
+%% Gerado a partir do bloco mermaid — editar aqui e sincronizar com o doc.
+
+flowchart LR
+    subgraph Atores
+        V[Visitante público]
+        AG[Admin geral]
+        OD[Operador de dados]
+        RC[Revisor de conteúdo]
+        OT[Operador técnico]
+    end
+
+    subgraph Portal público - sem login
+        UC1[Consultar história e eleições]
+        UC2[Ver resultados por território]
+        UC3[Explorar partidos e candidatos]
+        UC4[Consultar documentos e fontes]
+        UC5[Explorar geografia/painéis]
+        UC6[Usar Research Desk]
+        UC7[Acompanhar ciclo 2027]
+    end
+
+    subgraph Administração - login obrigatório
+        UC8[Gerir eleições/resultados]
+        UC9[Gerir partidos/pessoas/candidaturas]
+        UC10[Gerir documentos e fontes]
+        UC11[Rever e publicar conteúdo]
+        UC12[Gerir utilizadores e permissões]
+        UC13[Monitorizar sistema e IA]
+        UC14[Consultar auditoria]
+    end
+
+    V --> UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC7
+    AG --> UC8 & UC9 & UC10 & UC11 & UC12 & UC13 & UC14
+    OD --> UC8 & UC9 & UC10
+    RC --> UC11
+    OT --> UC13
+
+sequenceDiagram
+    participant U as Visitante
+    participant FE as React Portal
+    participant API as .NET API
+    participant DB as PostgreSQL
+
+    U->>FE: /resultados?election=2022&province=luanda
+    FE->>API: GET /api/public/elections/{id}/results?...
+    API->>DB: query published results + territory_version
+    DB-->>API: rows (votes, pct, source, validation)
+    API-->>FE: JSON + metadados de fonte
+    FE-->>U: tabela/mapa com fonte e validação
+
+sequenceDiagram
+    participant OD as Operador dados
+    participant RC as Revisor
+    participant API as .NET API
+    participant DB as PostgreSQL
+
+    OD->>API: POST /api/admin/claims (draft)
+    API->>DB: insert + AuditLog
+    OD->>API: submit review
+    RC->>API: GET /api/admin/review queue
+    RC->>API: POST /claims/{id}/verify (published)
+    API->>DB: update status + PublicationStatus + AuditLog
+    Note over DB: só agora aparece em /api/public/*
+
+sequenceDiagram
+    participant U as Visitante
+    participant FE as React /research
+    participant API as .NET API
+    participant IA as Python/FastAPI
+    participant V as pgvector
+    participant LLM as Ollama/Provider
+
+    U->>FE: pergunta
+    FE->>API: POST /api/public/research/query
+    API->>API: rate limit + anonymous session
+    API->>IA: forward query
+    IA->>V: embedding → top-k docs
+    IA->>LLM: prompt com contexto recuperado
+    LLM-->>IA: resposta + citações
+    IA->>IA: validar citações (só registos existentes)
+    IA-->>API: answer + citations + model_version
+    API-->>FE: resposta
+    FE-->>U: texto + citações clicáveis

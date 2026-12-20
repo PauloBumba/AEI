@@ -1,6 +1,7 @@
 # AEI — Diagrama Entidade-Relacionamento (DER)
 
 > Derivado de `docs/data/DOMAIN_MODEL.md` (ADR 0010) e `DATA_DICTIONARY.md`. Conceitual — o DDL físico será gerado desta base.
+> Fonte canónica do diagrama: [`docs/diagrams/erd.mmd`](../diagrams/erd.mmd).
 
 ## 1. DER principal (mermaid)
 
