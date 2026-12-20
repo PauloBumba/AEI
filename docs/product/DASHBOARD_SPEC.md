@@ -16,6 +16,8 @@
 
 ### 2.1 Visão geral (home `/`)
 
+> Composição e aparência da homepage: ver `VISUAL_DIRECTION.md` §2 (bloco a bloco) — este §2.1 mantém o conteúdo mínimo obrigatório.
+
 - Identidade do AEI + busca global.
 - Eleições disponíveis (com estado de dados).
 - Indicadores publicados (só reais; "em preparação" se vazio).

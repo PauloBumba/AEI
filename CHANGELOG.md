@@ -3,6 +3,10 @@
 Todas as alterações notáveis do projeto AEI são documentadas aqui.
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/).
 
+### Added (Direção visual do portal público — 2026-12-20)
+- `docs/product/VISUAL_DIRECTION.md` — primeiro documento de direção visual e funcional do portal público: princípio híbrido (institucional claro + painéis analíticos escuros), paleta proposta com tokens (valores pendentes de aprovação §9), estrutura da página inicial em 6 blocos, mapa completo de páginas mapeado às rotas oficiais da `FUNCTIONAL_SPECIFICATION.md` §3.1, comportamento das principais telas, 12 regras obrigatórias, matriz de estados de UI (loading/ok/empty/error/partial), requisitos de responsividade/acessibilidade/resiliência e critérios de aceite. Limites explícitos do agente implementador (§0): não inventar rotas, não alterar arquitetura, não publicar números sem fonte.
+- `DOCUMENTS_MATRIX.md` — novo documento indexado (P0).
+
 ### Added (Especificação de ingestão eleitoral — Entrega 2, 2026-12-19)
 - `docs/data/ELECTORAL_DATA_INGESTION.md` — modos de ingestão (importação estruturada, extração documental, registo manual, eventos Kafka), proveniência obrigatória, chaves de deduplicação, regra de divisão administrativa por data (Lei 14/24), limitações honestas (B5) e critérios de conclusão da Entrega 2.
 - `DOCUMENTS_MATRIX.md` — novo documento indexado.

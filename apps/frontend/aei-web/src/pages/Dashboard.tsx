@@ -59,7 +59,9 @@ type Pipeline = {
 type ElectionResult = {
   Id: number; Percentage: number; Votes: number;
   Candidate?: { FullName: string; Party?: { Name: string } };
+  Province?: { Name: string } | null;
 };
+type Election = { Id: number; Year: number; Type?: string };
 
 const fmt = (n: number) => n.toLocaleString("pt-AO");
 const sent = (s: number | null) =>
@@ -80,9 +82,11 @@ function Section({ title, sub, children }: { title: string; sub?: string; childr
 export default function Dashboard() {
   const [attention, setAttention] = useState<Attention[]>([]);
   const [pipeline, setPipeline] = useState<Pipeline | null>(null);
-  const [results, setResults] = useState<{ election: { Year: number }; results: ElectionResult[] } | null>(null);
   const [providers, setProviders] = useState<AiProvider[]>([]);
   const [prediction, setPrediction] = useState<Prediction | null>(null);
+  const [elections, setElections] = useState<Election[]>([]);
+  const [histYear, setHistYear] = useState(2022);
+  const [hist, setHist] = useState<{ election: { Year: number }; results: ElectionResult[] } | null>(null);
   const [err, setErr] = useState("");
 
   const load = async () => {
@@ -90,17 +94,29 @@ export default function Dashboard() {
       try { const r = await fetch(`${API}${path}`); return r.ok ? await r.json() : null; }
       catch { return null; }
     };
-    const [a, p, r, ai, pr] = await Promise.all([
+    const [a, p, r, ai, pr, el] = await Promise.all([
       get<Attention[]>("/api/signals/attention"),
       get<Pipeline>("/api/pipeline/status"),
-      get<typeof results>("/api/elections/2022/results"),
+      get<unknown>("/api/elections/2022/results"),
       get<AiProvider[]>("/api/ai/providers"),
       get<Prediction>("/api/predictions/latest"),
+      get<Election[]>("/api/elections"),
     ]);
     if (!a && !p && !r) setErr("API offline — verifique localhost:5000");
     else setErr("");
-    setAttention(a ?? []); setPipeline(p); setResults(r); setProviders(ai ?? []); setPrediction(pr);
+    setAttention(a ?? []); setPipeline(p); setProviders(ai ?? []); setPrediction(pr);
+    setElections(el ?? []);
   };
+
+  // histórico: resultados do ano selecionado (nacional + provincial)
+  useEffect(() => {
+    (async () => {
+      try {
+        const r = await fetch(`${API}/api/elections/${histYear}/results`);
+        setHist(r.ok ? await r.json() : null);
+      } catch { setHist(null); }
+    })();
+  }, [histYear]);
 
   useEffect(() => {
     load();
@@ -261,24 +277,69 @@ export default function Dashboard() {
           </Section>
         ) : null}
 
-        {/* Resultados 2022 */}
-        {results && (
-          <Section title={`Resultados oficiais ${results.election.Year}`} sub="CNE · fonte oficial">
-            <div style={card}>
-              <table style={table}>
-                <thead><tr>{["Candidato", "Partido", "Votos", "%"].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
-                <tbody>{results.results.map(r => (
-                  <tr key={r.Id}>
-                    <td style={td}>{r.Candidate?.FullName}</td>
-                    <td style={{ ...td, color: C.muted }}>{r.Candidate?.Party?.Name ?? "—"}</td>
-                    <td style={td}>{fmt(r.Votes)}</td>
-                    <td style={{ ...td, fontWeight: 600 }}>{r.Percentage.toFixed(2)}%</td>
-                  </tr>))}
-                </tbody>
-              </table>
+        {/* Histórico eleitoral — dados anteriores + base da previsão */}
+        <Section title="Histórico eleitoral" sub="resultados oficiais CNE · base da previsão 2027">
+          <div style={{ display: "flex", gap: "0.4rem", marginBottom: "0.8rem", flexWrap: "wrap" }}>
+            {elections.map(e => (
+              <button key={e.Id} onClick={() => setHistYear(e.Year)} style={{
+                ...micro, padding: "0.35rem 0.8rem", borderRadius: 99, cursor: "pointer",
+                border: `1px solid ${histYear === e.Year ? C.accent : C.border}`,
+                background: histYear === e.Year ? C.accentDim : C.panel,
+                color: histYear === e.Year ? C.accent : C.muted,
+              }}>{e.Year}</button>
+            ))}
+          </div>
+          {hist && (
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1.2fr", gap: "0.9rem" }}>
+              {/* nacional */}
+              <div style={card}>
+                <div style={micro}>Nacional {hist.election.Year}</div>
+                <table style={{ ...table, marginTop: "0.6rem" }}>
+                  <tbody>{hist.results.filter(r => !r.Province).sort((a, b) => b.Percentage - a.Percentage).map(r => (
+                    <tr key={r.Id}>
+                      <td style={td}>{r.Candidate?.FullName?.split(" ").slice(0, 3).join(" ")}</td>
+                      <td style={{ ...td, color: C.muted }}>{r.Candidate?.Party?.Name}</td>
+                      <td style={{ ...td, fontWeight: 600 }}>{r.Percentage.toFixed(1)}%</td>
+                    </tr>))}
+                  </tbody>
+                </table>
+              </div>
+              {/* provincial: líder + margem por província */}
+              <div style={card}>
+                <div style={micro}>Por província {hist.election.Year} · CNE</div>
+                <div style={{ maxHeight: 300, overflowY: "auto", marginTop: "0.6rem" }}>
+                  {(() => {
+                    const byProv = new Map<string, ElectionResult[]>();
+                    hist.results.filter(r => r.Province).forEach(r => {
+                      const n = r.Province!.Name;
+                      byProv.set(n, [...(byProv.get(n) ?? []), r]);
+                    });
+                    return [...byProv.entries()].sort().map(([prov, rs]) => {
+                      const top2 = [...rs].sort((a, b) => b.Percentage - a.Percentage).slice(0, 2);
+                      return (
+                        <div key={prov} style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8rem", padding: "0.3rem 0", borderBottom: `1px solid ${C.border}` }}>
+                          <span style={{ color: C.text }}>{prov}</span>
+                          <span style={{ color: C.muted }}>
+                            {top2.map((r, i) => (
+                              <span key={r.Id} style={{ marginLeft: i ? "0.8rem" : 0, color: i === 0 ? C.accent : C.muted, fontWeight: i === 0 ? 600 : 400 }}>
+                                {r.Candidate?.Party?.Name} {r.Percentage.toFixed(0)}%
+                              </span>
+                            ))}
+                          </span>
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+              </div>
             </div>
-          </Section>
-        )}
+          )}
+          {hist && !hist.results.length && (
+            <div style={{ ...card, color: C.muted, fontSize: "0.85rem" }}>
+              Sem resultados detalhados para {hist.election.Year} — ingestão pendente (CNE).
+            </div>
+          )}
+        </Section>
 
         <footer style={{ ...micro, textAlign: "center", marginTop: "3rem", color: C.faint }}>
           AEI · saber · medir · prever — com fonte, com incerteza, para todos

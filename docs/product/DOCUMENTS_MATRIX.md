@@ -24,6 +24,7 @@
 | ELECTION_HISTORY.md | Cobertura histórica | `docs/product/` | ✅ estrutura criada; dados pendentes de fonte | P1 |
 | SOURCE_CATALOG.md | Catálogo de fontes | `docs/product/` | ✅ estrutura criada; validação de acessos pendente | P1 |
 | DASHBOARD_SPEC.md | Spec de dashboards | `docs/product/` | ✅ criado Fase 2 | P1 |
+| VISUAL_DIRECTION.md | Direção visual e funcional do portal público (identidade, blocos da home, mapa de páginas, estados de UI, regras) | `docs/product/` | 🟡 v0.1 proposta — paleta/tipografia pendentes de aprovação (§9) | P0 |
 | RESEARCH_DESK_SPEC.md | Spec do Research Desk | `docs/product/` | ✅ criado Fase 2 | P1 |
 | ADMIN_PANEL_SPEC.md | Spec do admin | `docs/product/` | ✅ criado Fase 2 | P1 |
 | SOCIAL_COLLECTION_SPEC.md | Spec de coleta e sinais (Ent. 7) | `docs/product/` | ✅ criado | P0 |
