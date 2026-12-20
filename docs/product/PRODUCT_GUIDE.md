@@ -169,7 +169,11 @@ O AEI não inventa métodos — adapta metodologias estabelecidas, declarando as
 - **Primeiras previsões** — sem arquivo histórico de redes, as primeiras estimativas terão incerteza alta — dito na cara.
 - **Dependência de aprovações** — Facebook/Meta, X, YouTube e TikTok exigem credenciais e aprovações externas (bloqueio B6 documentado).
 
-## 9. Para técnicos
+## 9. Transparência — como verificar tudo
+
+Cada pilar da transparência do AEI está documentado em [docs/governance/TRANSPARENCY.md](../governance/TRANSPARENCY.md): fonte em cada afirmação, metodologia publicada, track record público de previsões, incerteza sempre visível, separação de categorias, auditoria imutável e neutralidade.
+
+## 10. Para técnicos
 
 Toda a metodologia, arquitetura, modelo de dados e decisões estão documentadas:
 

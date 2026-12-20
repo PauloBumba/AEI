@@ -23,6 +23,7 @@ O **AEI (Angola Election Intelligence)** resolve isto: é a plataforma pública 
 ### O que torna o AEI diferente
 
 - **Aberto a todos, sem login** — cidadão, jornalista, estudante, investigador, campanha. A informação eleitoral pertence a todos.
+- **Transparente por arquitetura** — cada número tem fonte, cada previsão tem incerteza e track record, cada ação admin fica auditada — ver [docs/governance/TRANSPARENCY.md](docs/governance/TRANSPARENCY.md).
 - **Honesto por desenho** — menções não são votos, popularidade online não é intenção de voto, e toda previsão mostra o seu grau de incerteza. As nossas falhas de previsão ficam públicas.
 - **Rastreável** — cada número tem fonte. Se não há dados, dizemos que não há dados.
 - **Angolano e territorial** — desenhado para as 21 províncias, a divisão administrativa real e a realidade política de Angola.

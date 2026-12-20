@@ -125,6 +125,7 @@ Ver [PROJECT_STATUS.md](PROJECT_STATUS.md) para o estado verificável de cada á
 | Saber como as previsões funcionam | [docs/product/PREDICTION_SPEC.md](docs/product/PREDICTION_SPEC.md) · [ADR 0009](docs/adr/0009-modelo-preditivo.md) |
 | Arquitetura técnica | [PLATFORM_ARCHITECTURE.md](docs/architecture/PLATFORM_ARCHITECTURE.md) + 14 docs em `docs/architecture/` |
 | Decisões tomadas | [docs/adr/](docs/adr/) — 10 ADRs |
+| **Transparência e confiança** | **[docs/governance/TRANSPARENCY.md](docs/governance/TRANSPARENCY.md)** — fontes, metodologia, track record, auditoria, correções |
 | Estado real | [PROJECT_STATUS.md](PROJECT_STATUS.md) |
 
 ---

@@ -15,6 +15,7 @@
 | ACCESS_CONTROL_POLICY.md | Acesso/permissões | `docs/product/` | ✅ | P0 |
 | USER_ROLES_AND_PERMISSIONS.md | Papéis/RBAC | `docs/product/` | ✅ criado Fase 2 | P0 |
 | DATA_GOVERNANCE.md | Proveniência/validação | `docs/governance/` | ✅ | P0 |
+| TRANSPARENCY.md | Transparência e responsabilidade pública | `docs/governance/` | ✅ criado | P0 |
 | DATA_DICTIONARY.md | Dicionário de dados | `docs/data/` | ✅ | P0 |
 | DOMAIN_MODEL.md | Modelo de domínio (ADR 0010) | `docs/data/` | ✅ | P0 |
 | GEOGRAPHY_STRATEGY.md | Estratégia territorial | `docs/data/` | ✅ | P0 |
