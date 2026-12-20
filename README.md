@@ -1,133 +1,133 @@
 # AEI — Angola Election Intelligence
 
+**Plataforma pública de inteligência eleitoral preditiva para o ciclo de 2027**
+
+Paulo Mário Valente Bumba · Angola · 2026
+
+---
+
 ## Resumo
 
-O **AEI (Angola Election Intelligence)** é a plataforma pública angolana de inteligência eleitoral preditiva para o ciclo de **2027**. Recolhe sinais de redes sociais e fontes oficiais, organiza a história e os resultados eleitorais de Angola, analisa tudo com IA e produz **estimativas de cenários com incerteza declarada** — aberta a todos, sem login.
+Este artigo apresenta o **AEI (Angola Election Intelligence)**, uma plataforma pública de inteligência eleitoral preditiva desenvolvida para o ciclo eleitoral angolano de 2027. O sistema integra três fontes de dados — sinais de redes sociais (Facebook, TikTok, YouTube, X), fontes oficiais (CNE, Diário da República) e arquivos documentais — num pipeline de coleta, análise por IA, agregação territorial e modelagem preditiva. O artigo descreve o problema que o sistema resolve, a fundamentação teórica das suas metodologias, a arquitetura técnica adotada, os resultados esperados e as limitações assumidas publicamente. A proposta central é a **verificabilidade**: cada número com fonte, cada previsão com intervalo de incerteza e cada falha do modelo publicada.
 
-**Palavras-chave:** inteligência eleitoral · análise preditiva · redes sociais · transparência · Angola 2027.
+**Palavras-chave:** inteligência eleitoral · análise preditiva · processamento de linguagem natural · proveniência de dados · transparência algorítmica · Angola.
 
 ## 1. Introdução
 
-Em Angola, a política já não acontece só nos comícios — acontece no Facebook, no TikTok, no YouTube e no X. Milhões de publicações que ninguém consegue ler, medir ou comparar. Ao mesmo tempo, os resultados oficiais de 1992 a 2022 estão dispersos em PDFs e portais, e as previsões públicas são suspeitas — achismo ou propaganda.
+Em Angola, a política já não acontece apenas nos comícios — acontece no Facebook, no TikTok, no YouTube e no X. Milhões de publicações, comentários e reações por dia compõem uma conversa política que nenhum cidadão, jornalista ou instituição consegue ler, medir ou comparar. Simultaneamente, os resultados eleitorais de 1992 a 2022 permanecem dispersos em PDFs, portais e arquivos, e as previsões públicas são frequentemente suspeitas — ou achismo, ou propaganda.
 
-O AEI existe para mudar isto: é a plataforma que **recolhe, organiza, mede e prevê** — transformando conversa política dispersa e dados oficiais trancados em informação verificável, pesquisável e honesta. Não é um portal de notícias nem um achismo com gráficos — é um instrumento de inteligência eleitoral com metodologia publicada.
+O AEI propõe uma alternativa: uma plataforma pública que **recolhe com autorização, organiza com rigor, mede com IA auditável e prevê com honestidade**. Não se trata de um portal de notícias nem de um sistema de adivinhação — trata-se de um instrumento de inteligência eleitoral com metodologia publicada, acessível sem login a qualquer cidadão.
 
-## 2. Objetivo geral
+O objetivo geral do projeto é ser a **referência pública de inteligência eleitoral de Angola**: o lugar onde qualquer pessoa encontra dados oficiais organizados, sinais públicos medidos e estimativas honestas sobre 2027 — com metodologia publicada e acessível sem barreiras.
 
-Ser a **referência pública de inteligência eleitoral de Angola** — onde qualquer pessoa encontra dados oficiais organizados, sinais públicos medidos e estimativas honestas sobre 2027, com metodologia publicada e acessível sem barreiras.
+## 2. Fundamentação teórica
 
-### Objetivos específicos
+O AEI não inventa métodos — adapta metodologias estabelecidas, declarando as suas limitações:
 
-1. Organizar o conhecimento eleitoral (história 1992–2022, partidos, candidatos, resultados).
-2. Medir a atenção pública nas redes por plataforma, território e entidade.
-3. Prever com honestidade — estimativas calibradas, com incerteza e track record público.
-4. Garantir rastreabilidade — toda afirmação com fonte; toda previsão com metodologia.
-5. Ser aberto — portal público sem login; Research Desk sem cadastro; administração só por convite.
-
-> Detalhe completo: [docs/product/PRODUCT_GUIDE.md](docs/product/PRODUCT_GUIDE.md) — problema, solução, demonstração por perfil e limitações assumidas.
-
-## 3. O que cada parte faz (casos de uso)
-
-| Módulo | O que faz | Quem usa |
+| Área | Referência | Aplicação no AEI |
 |---|---|---|
-| **Portal 2027** (`/2027`) | Acompanha o ciclo por fase: preparação, registo, candidatos, propostas, campanha, votação, resultados | Cidadão |
-| **Sinais** (`/2027/sinais`) | Mostra o que as redes dizem sobre candidatos/partidos/temas, por plataforma e província | Cidadão, jornalista, campanha |
-| **Previsões** (`/2027/previsoes`) | Estimativas de cenários com intervalo de incerteza, premissas e track record do modelo | Cidadão, analista |
-| **Resultados** (`/resultados`) | Resultados oficiais por eleição, partido, província e município — sempre com fonte e validação | Todos |
-| **História** (`/historia`, `/eleicoes`) | 1992–2022 com contexto, fontes e lacunas declaradas | Estudante, investigador |
-| **Research Desk** (`/research`) | Perguntas em linguagem natural respondidas **só com registos reais**, com citações clicáveis | Jornalista, investigador, cidadão |
-| **Geografia** (`/geografia`) | Painéis territoriais com a divisão administrativa vigente na época do dado | Analista |
-| **Administração** (`/admin`) | Gestão de dados, fontes, monitorização, coletores, utilizadores, auditoria | Equipa (por convite) |
+| Análise de sentimento | Pang & Lee (2008) — opinion mining | Sentimento/posicionamento por publicação, com score de confiança |
+| Extração de entidades | NER + desambiguação (Jurafsky & Martin) | Publicação → candidato/partido/tema via `PublicationEntityLink` |
+| Índice de atenção | Social listening (volume + engagement + sentimento) | `AttentionMetric` por entidade × território × janela × plataforma |
+| Previsão eleitoral | Modelos de sinais + calibração histórica | Regressão/ML calibrado com resultados 1992–2022 |
+| Validação preditiva | Backtesting / walk-forward | `BacktestResult` — o modelo "prevê" o passado e mede o erro |
+| Incerteza quantificada | Intervalos de confiança / conformal prediction | `lower_bound`/`upper_bound` sempre visíveis em cada estimativa |
+| Pesquisa por IA | RAG — Lewis et al. (2020) | Respostas só com registos existentes + citações verificáveis |
+| Proveniência de dados | W3C PROV / data lineage | `SourceClaim` + `SourceReference` em cada registo |
+| Geografia histórica | Versionamento bitemporal | `TerritoryVersion` — divisão administrativa vigente na data do dado |
 
-Casos de uso detalhados e sequências: [docs/architecture/USE_CASES.md](docs/architecture/USE_CASES.md).
+**Declaração metodológica:** o AEI é um projeto cívico-tecnológico, **não um instituto de sondagens**. As previsões produzidas são estimativas estatísticas de sinais públicos — não sondagens probabilísticas com amostragem. Esta distinção é comunicada em todos os pontos de contacto com o público.
 
-## 4. Referência teórico
+## 3. Metodologia
 
-O AEI adapta metodologias estabelecidas — não inventa métodos:
+### 3.1 Coleta de dados
 
-| Área | Referência | Aplicação |
-|---|---|---|
-| Análise de sentimento | Pang & Lee — opinion mining | Sentimento/posicionamento por publicação, com confiança |
-| Extração de entidades | NER + desambiguação (Jurafsky & Martin) | Publicação → candidato/partido/tema |
-| Índice de atenção | Social listening (volume+engagement+sentimento) | `AttentionMetric` por entidade×território×janela |
-| Previsão eleitoral | Modelos de sinais + calibração histórica | Regressão/ML sobre resultados 1992–2022 |
-| Validação preditiva | Backtesting / walk-forward | `BacktestResult` — prever o passado, medir erro |
-| Incerteza | Intervalos de confiança / conformal prediction | Limites sempre visíveis em cada estimativa |
-| Pesquisa por IA | RAG — Lewis et al. (2020) | Respostas só com registos existentes + citações |
-| Proveniência | W3C PROV / data lineage | `SourceClaim` + `SourceReference` em cada registo |
-| Geografia histórica | Versionamento bitemporal | `TerritoryVersion` — divisão vigente na data |
+- **Redes sociais**: apenas APIs oficiais e conteúdo público, dentro dos termos de cada plataforma — sem contorno de autenticação ou limites técnicos. Credenciais por ambiente, nunca no código.
+- **Fontes oficiais**: CNE, Diário da República, parlamento — com `SourceReference` por registo.
+- **Normalização**: cada publicação vira `SocialContent` (plataforma, autor, data, texto, métricas de engajamento, `ContentHash` para deduplicação).
+- **Agendamento**: coleta contínua fora da API HTTP, com rate limiting, retry, registo de execuções e métricas de sucesso/falha.
 
-Declaração: o AEI é um projeto cívico-tecnológico, **não um instituto de sondagens** — as previsões são estimativas estatísticas de sinais públicos, não sondagens probabilísticas com amostragem.
+### 3.2 Análise por IA
 
-## 5. Metodologias
+Três funções distintas, todas auditáveis via `model_version`:
 
-- **Coleta**: apenas APIs oficiais e conteúdo público; sem contorno de autenticação ou limites; credenciais por ambiente, nunca no código.
-- **Normalização**: cada publicação vira `SocialContent` (plataforma, autor, data, texto, engajamento, hash) — deduplicação por `ContentHash`.
-- **Análise IA**: sentimento, entidades, temas e território — sempre com `model_version` e score de confiança.
-- **Predição**: índice de atenção → indicadores → modelo calibrado com resultados oficiais + pesquisas → estimativas com intervalos → backtesting público.
-- **Proveniência**: toda afirmação com fonte; três estados de validação; correções versionadas, nunca destrutivas.
-- **Governança**: administração por convite, RBAC, AuditLog imutável, neutralidade editorial.
+1. **Análise de conteúdo** — sentimento, entidades, temas e evidência territorial por publicação (com score de confiança).
+2. **Pesquisa (RAG)** — respostas a perguntas em linguagem natural, restritas a registos existentes, com citações obrigatórias.
+3. **Predição** — conversão de atenção + dados históricos em estimativas com incerteza.
 
-Docs completas: [SOCIAL_COLLECTION_SPEC](docs/product/SOCIAL_COLLECTION_SPEC.md) · [PREDICTION_SPEC](docs/product/PREDICTION_SPEC.md) · [ELECTORAL_DATA_INGESTION](docs/data/ELECTORAL_DATA_INGESTION.md) · [TRANSPARENCY](docs/governance/TRANSPARENCY.md).
+Regra fundamental: a IA **analisa e organiza, nunca decide nem inventa**. Dados insuficientes produzem a resposta "dados insuficientes" — não um número falso.
 
-## 6. Análise e discussão
+### 3.3 Modelagem preditiva
 
-### O que o AEI mede — e o que não mede
+```
+Sinais coletados → Índice de atenção → Indicadores → Modelo calibrado
+                                                    ↓
+              Resultados 1992–2022 + Pesquisas públicas → Backtesting → Estimativas + Incerteza
+```
+
+- **Calibração**: o modelo é ajustado para reproduzir resultados conhecidos antes de prever 2027.
+- **Backtesting obrigatório**: o modelo "prevê" eleições passadas; o erro (MAE/RMSE) é publicado.
+- **Incerteza sempre visível**: estimativas com intervalo, cenários com premissas e probabilidade, track record público de acertos e falhas.
+
+### 3.4 Proveniência e governança
+
+- Toda afirmação liga-se a `Source`/`SourceClaim` com estado de verificação.
+- Separação estrita de categorias: resultado oficial, pesquisa, sinal social, análise de IA e previsão **nunca se misturam**.
+- Administração só por convite, com RBAC e `AuditLog` imutável.
+- Conteúdo publicado nunca é editado destrutivamente — correções criam nova versão.
+
+## 4. Resultados e discussão
+
+### 4.1 O que o sistema mede — e o que não mede
 
 | Mede | Não mede |
 |---|---|
 | Atenção digital (menções, engajamento, sentimento) | Intenção de voto |
 | Distribuição territorial **com evidência** | Localização do autor pela localização da publicação |
 | Resultados oficiais com fonte | "Verdade" política — apresenta fontes, não vereditos |
-| Incerteza de cada estimativa | Certeza — toda previsão tem intervalo e track record |
+| Incerteza de cada estimativa | Certeza — toda previsão tem intervalo e histórico de erro |
 
-### Limitações assumidas publicamente
+### 4.2 Discussão
+
+A questão central do AEI é: **até que ponto a atenção digital prediz o voto em Angola?** A resposta honesta é que ainda não se sabe — e é por isso que o modelo se calibra com resultados históricos e pesquisas, passa por backtesting obrigatório e publica os seus erros. Se a relação se provar fraca nos dados, o sistema reporta isso em vez de o esconder. Esta postura — medir a própria capacidade de previsão — distingue o AEI de um portal de opiniões.
+
+### 4.3 Limitações assumidas publicamente
 
 - **Viés digital** — quem usa redes não é o eleitorado inteiro.
 - **Cobertura de APIs** — nem toda plataforma dá acesso igual; lacunas declaradas.
-- **Bots/astroturfing** — podem distorcer sinais; deteção é fase posterior.
-- **Primeiras previsões** — sem arquivo de redes de 2022, incerteza alta declarada.
-- **Aprovações externas** — Meta, X, YouTube e TikTok exigem credenciais (bloqueio B6).
+- **Bots e astroturfing** — podem distorcer sinais; deteção é fase posterior.
+- **Primeiras previsões** — sem arquivo de redes de 2022, a incerteza inicial será alta e declarada.
+- **Dependência de aprovações externas** — Meta, X, YouTube e TikTok exigem credenciais e aprovações.
 
-### Discussão metodológica
+## 5. Conclusão
 
-A questão central do AEI é: **até que ponto a atenção digital prediz o voto em Angola?** A resposta honesta é que ainda não sabemos — e é por isso que o modelo (a) se calibra com resultados históricos e pesquisas, (b) passa por backtesting obrigatório, e (c) publica os seus erros. Se a relação se provar fraca, o sistema reporta isso em vez de esconder. Esta postura — medir a nossa própria capacidade de previsão — é o que distingue o AEI de um portal de opinióes.
+O AEI nasceu de uma constatação simples: **os angolanos merecem melhor informação para decidir o seu futuro.** A política de 2027 já está a acontecer nas redes, nos arquivos e nos resultados oficiais — mas dispersa, ruidosa e sem método.
 
-## 7. Arquitetura
+Este projeto propõe a alternativa: uma plataforma pública que recolhe com autorização, organiza com rigor, mede com IA auditável e prevê com honestidade — sempre com fonte, sempre com incerteza, sempre aberta a todos.
 
-Arquitetura **dirigida a eventos e distribuída**: API .NET 10 + serviço Python de IA + frontend React, PostgreSQL como fonte durável, **Kafka para streaming de eventos** e **RabbitMQ para filas de tarefas — ambos via MassTransit**. Clean Architecture + DDD + CQRS.
+O que o AEI **não** promete é certeza. O que promete é **verificabilidade**: cada número com fonte, cada previsão com margem de erro, cada falha do modelo publicada. Num ambiente onde a informação política é frequentemente opaca ou interessada, essa é a proposta de valor — e a razão de ser do projeto.
+
+*Saber. Medir. Prever — com fonte, com incerteza, para todos.*
+
+---
+
+## Referências
+
+- Lewis, P., et al. (2020). *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks*. NeurIPS.
+- Pang, B., & Lee, L. (2008). *Opinion Mining and Sentiment Analysis*. Foundations and Trends in Information Retrieval.
+- Jurafsky, D., & Martin, J. H. *Speech and Language Processing* (cap. NER e desambiguação).
+- W3C. *PROV-DM: The PROV Data Model* (proveniência).
+- Documentação interna: `docs/adr/` (10 ADRs), `docs/product/`, `docs/data/`, `docs/architecture/`, `docs/governance/TRANSPARENCY.md`.
+
+---
+
+# Apêndice técnico
 
 A administração (com login, por convite) gere eleições, resultados, documentos, fontes, utilizadores e auditoria.
 
 > **Fora do MVP:** cluster Kubernetes, processamento distribuído em múltiplas máquinas, pesquisas próprias com amostragem. A coleta de redes sociais, análise de sinais e **estimativas preditivas fazem parte do produto** — ver [docs/product/MVP_SCOPE.md](docs/product/MVP_SCOPE.md) e [ADR 0009](docs/adr/0009-modelo-preditivo.md).
 
 **Regra metodológica:** menções, sentimento e intenção de voto não são a mesma coisa — estimativas são calibradas, apresentam incerteza e nunca se apresentam como resultado oficial. Resultados oficiais, pesquisas, observações sociais e análises de IA são categorias separadas — nunca misturadas.
-
-## O que já está feito (e o que falta)
-
-```mermaid
-flowchart TD
-    subgraph Feito
-        D1["📚 Documentação completa<br/>45+ docs · 10 ADRs · specs das 9 entregas"]
-        D2["🏗️ Fundação técnica<br/>monorepo · Docker Compose · .NET 10 · React · Python"]
-        D3["📡 Mensageria<br/>Kafka + RabbitMQ via MassTransit (demo a funcionar)"]
-        D4["🗄️ Modelo de dados<br/>19 entidades · 21 províncias · seed"]
-        D5["📥 Coletores sociais<br/>FB/YT/X/TikTok estruturados · 11 testes ✓"]
-    end
-
-    subgraph EmCurso
-        E1["🔄 Entrega 2 — dados eleitorais<br/>falta fonte oficial CNE (B5)"]
-    end
-
-    subgraph Falta
-        F1["⏳ Portal público · dashboards · Research Desk"]
-        F2["⏳ Administração · homologação"]
-        F3["⏳ Coleta real — aguarda credenciais (B6)"]
-        F4["⏳ Previsões — aguarda dados da Ent. 7"]
-    end
-
-    Feito --> EmCurso --> Falta
-```
 
 > **Estado atual:** fundação técnica implementada (monorepo, Docker Compose, .NET 10, React, Python, Kafka+RabbitMQ via MassTransit) e modelo de dados da Entrega 2 escrito. Ver [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
@@ -277,13 +277,3 @@ Pós-MVP: microsserviços em cluster, Kubernetes, detetor de bots, modelo estat�
 - [docs/auditoria/](docs/auditoria/) — auditoria completa
 - [PROJECT_STATUS.md](PROJECT_STATUS.md) — estado real por área
 - [AEI.md](AEI.md) — ponto de entrada do pacote de trabalho original
-
-## 8. Conclusão
-
-O AEI nasceu de uma constatação simples: **os angolanos merecem melhor informação para decidir o seu futuro.** A política de 2027 já está a acontecer nas redes, nos arquivos e nos resultados oficiais — mas dispersa, ruidosa e sem método.
-
-Este projeto propõe a alternativa: uma plataforma pública que recolhe com autorização, organiza com rigor, mede com IA auditável e prevê com honestidade — sempre com fonte, sempre com incerteza, sempre aberta a todos.
-
-O que o AEI **não** promete é certeza. O que promete é **verificabilidade**: cada número com fonte, cada previsão com margem de erro, cada falha do modelo publicada. Num ambiente onde a informação política é frequentemente opaca ou interessada, essa é a proposta de valor — e a razão de ser do projeto.
-
-*Saber. Medir. Prever — com fonte, com incerteza, para todos.*
