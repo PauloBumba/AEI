@@ -1,4 +1,5 @@
 using System.Text.Json;
+using AEI.Api;
 using AEI.Api.Domain;
 using AEI.Api.Messaging;
 using Hangfire;
@@ -50,6 +51,7 @@ builder.Services.AddMassTransit(x =>
     });
 });
 
+builder.Services.AddHttpClient();
 builder.Services.AddStackExchangeRedisCache(opt =>
     opt.Configuration = builder.Configuration["Redis:Connection"] ?? "localhost:6379,abortConnect=false");
 
@@ -199,6 +201,8 @@ app.MapGet("/api/ai/providers", async (AeiDbContext db, IDistributedCache cache)
     await CachedJsonAsync(cache, "aei:ai-providers",
         async () => await db.AiProviders.OrderBy(p => p.Priority).ToListAsync(),
         TimeSpan.FromMinutes(1)));
+
+app.MapResearch();
 
 app.MapPost("/api/demo/publish", async (IPublishEndpoint bus, ITopicProducer<DemoEventMessage> kafka, CancellationToken ct) =>
 {

@@ -7,6 +7,7 @@ import Sinais from "./pages/Sinais";
 import Previsoes from "./pages/Previsoes";
 import Ciclo2027 from "./pages/Ciclo2027";
 import Pesquisas from "./pages/Pesquisas";
+import Research from "./pages/Research";
 import Static from "./pages/Static";
 import EmBreve from "./pages/EmBreve";
 
@@ -31,7 +32,7 @@ export default function App() {
           <Route path="/fontes" element={<Static kind="fontes" />} />
           <Route path="/metodologia" element={<Static kind="metodologia" />} />
           <Route path="/sobre" element={<Static kind="sobre" />} />
-          <Route path="/research" element={<EmBreve area="AI Research Desk" />} />
+          <Route path="/research" element={<Research />} />
           {/* ciclo 2027 */}
           <Route path="/2027" element={<Ciclo2027 />} />
           <Route path="/2027/sinais" element={<Sinais />} />
