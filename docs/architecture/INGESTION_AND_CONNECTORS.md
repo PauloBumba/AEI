@@ -275,3 +275,49 @@ Aqui sim há coordenação — já coberta na secção 10:
 | Inserir publicação duplicada | ⚠️ possível | constraint única resolve |
 
 > **Resumo numa frase:** ler é sempre livre e paralelo; escrever no mesmo recurso é que precisa de fila+lock — e mesmo aí, quem decide "quem escreve" é o lock Redis, não a ordem de chegada.
+
+## 12. Quando cada conector busca — escalonamento, não simultâneo
+
+### 12.1 Resposta direta: NÃO é tudo ao mesmo tempo
+
+O scheduler arranca cada `CollectionRun` em momentos diferentes, por plataforma e por alvo. Três mecanismos de escalonamento:
+
+1. **Cron/janela por plataforma** — cada conector tem o seu horário:
+   ```
+   facebook    → a cada 15 min, 06h–23h (rate limit ~200 req/h)
+   tiktok      → a cada 30 min, 08h–22h (API mais restrita)
+   youtube     → a cada 60 min, 24h (quota diária generosa)
+   x/twitter   → a cada 20 min, 06h–23h
+   cne-import  → 1x/dia ou por evento (novo boletim publicado)
+   ```
+2. **Rate limit por plataforma** — o scheduler nunca dispara mais pedidos do que a API permite; o excedente fica na fila e é processado quando a janela abre.
+3. **Prioridade e backpressure** — em pico pré-eleitoral pode subir a frequência; se o Kafka do TikTok estiver com lag alto, o scheduler **atrasa** esse conector em vez de forçar.
+
+### 12.2 Como se parece na prática
+
+```
+06:00  scheduler dispara Facebook batch 1 ──► Kafka aei.social.facebook.v1
+06:05  Facebook batch 2 (próxima página)    ──► Kafka (mesmo tópico, ordem preservada)
+06:15  Facebook fecha run; scheduler agenda próximo ciclo
+06:20  TikTok acorda (janela própria)       ──► Kafka aei.social.tiktok.v1
+06:30  YouTube corre                        ──► Kafka aei.social.youtube.v1
+       ... cada um no seu ritmo ...
+23:00  todas as janelas fecham; runs ficam em CollectionRun p/ auditoria
+```
+
+### 12.3 E se dois correrem ao mesmo tempo por acidente?
+
+- **Lock Redis** `aei:lock:scheduler:<platform>` impede runs duplicados da mesma plataforma.
+- **Kafka por plataforma** — mesmo que Facebook e TikTok produzam ao mesmo tempo, vão para tópicos diferentes; nenhum interfere no outro.
+- **Workers downstream** processam em paralelo — é para isso que existem consumer groups separados por estágio.
+
+### 12.4 Resumo
+
+| Pergunta | Resposta |
+|---|---|
+| Todos buscam ao mesmo tempo? | **Não** — cada um tem janela e rate limit próprios |
+| E se a API estiver lenta? | Fila acumula; scheduler atrasa; zero perda |
+| Pico pré-eleitoral? | Scheduler sobe frequência por plataforma, dentro do rate limit |
+| Quem decide? | Scheduler + `CollectionRun` regista cada execução |
+
+> **Regra:** o sistema nunca "persegue" as plataformas em tempo real — coleta em **janelas escalonadas** e o pipeline aguenta o atraso porque o broker retém tudo. Tempo real absoluto não é o objetivo; cobertura completa e ordenada é.
