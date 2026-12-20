@@ -50,11 +50,11 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
-// Seed inicial (dev): províncias, eleições, plataformas. Migrations chegam na Entrega seguinte.
+// Aplica migrations (schema versionado) e seed inicial (dev).
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AeiDbContext>();
-    await db.Database.EnsureCreatedAsync();
+    await db.Database.MigrateAsync();
     await SeedData.SeedAsync(db);
 }
 
