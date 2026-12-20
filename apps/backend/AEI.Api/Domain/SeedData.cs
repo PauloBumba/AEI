@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+
 namespace AEI.Api.Domain;
 
 public static class SeedData

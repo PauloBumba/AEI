@@ -1,6 +1,7 @@
 using AEI.Api.Domain;
 using AEI.Api.Messaging;
 using MassTransit;
+using MassTransit.KafkaIntegration;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -27,6 +28,7 @@ builder.Services.AddMassTransit(x =>
     x.AddRider(rider =>
     {
         rider.AddConsumer<DemoEventConsumer>();
+        rider.AddProducer<DemoEventMessage>("aei.demo.events");
         rider.UsingKafka((ctx, kafka) =>
         {
             kafka.Host(builder.Configuration["Kafka:BootstrapServers"]);
@@ -89,7 +91,7 @@ app.MapGet("/api/elections/{year}/results", async (int year, AeiDbContext db) =>
 app.MapGet("/api/social-platforms", async (AeiDbContext db) =>
     Results.Ok(await db.SocialPlatforms.OrderBy(p => p.Name).ToListAsync()));
 
-app.MapPost("/api/demo/publish", async (IPublishEndpoint bus, CancellationToken ct) =>
+app.MapPost("/api/demo/publish", async (IPublishEndpoint bus, ITopicProducer<DemoEventMessage> kafka, CancellationToken ct) =>
 {
     var msg = new DemoTaskMessage
     {
@@ -106,7 +108,7 @@ app.MapPost("/api/demo/publish", async (IPublishEndpoint bus, CancellationToken 
         OccurredAt = DateTime.UtcNow,
         Payload = msg.Payload
     };
-    await bus.Publish(evt, ct);
+    await kafka.Produce(evt, ct);
     return Results.Accepted($"/api/demo/tasks/{msg.TaskId}", new { task = msg, @event = evt });
 });
 
