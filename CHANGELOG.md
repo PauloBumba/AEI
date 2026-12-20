@@ -5,6 +5,15 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added (Entrega 2 — dados eleitorais + ingestão social estruturada, 2026-12-19)
+- `apps/backend/AEI.Api/Domain/` — 19 entidades do modelo de dados (eleições, províncias, partidos, candidatos, resultados oficiais, plataformas sociais, publicações, análises, métricas de atenção, previsões, backtests, pesquisas, execuções de coleta) + DbContext + índices de deduplicação.
+- `apps/backend/AEI.Api/Domain/SeedData.cs` — seed com 21 províncias (Lei n.º 14/24, vigente 01/01/2025), ciclos eleitorais 1992–2027 e 4 plataformas sociais.
+- `apps/backend/AEI.Api/Program.cs` — endpoints públicos de leitura: `/api/provinces`, `/api/elections`, `/api/elections/{year}/results`, `/api/social-platforms`; seed no arranque (dev).
+- `apps/ai/aei_collectors/` — módulo de ingestão social: `SocialContent` normalizado, 4 coletores (Facebook/YouTube/X/TikTok) com credenciais, rate-limit, retry, paginação e dedup; catálogo administrável de alvos; eventos Kafka `aei.social.{raw,validated,rejected,metrics.updated,collection.failed}.v1`; scheduler fora da API HTTP. **Nenhuma plataforma integrada — depende de credenciais (B6).**
+- `apps/ai/tests_collectors/` — 8 testes: normalização das 4 plataformas, exigência de credenciais, dedup, eventos Kafka, catálogo.
+- `PROJECT_STATUS.md` e `docs/product/MVP_SCOPE.md` — estado real sincronizado com o roadmap de 9 entregas.
+- Bloqueios B8 (runtime Docker) e B9 (sede de Cubango) abertos.
+
 ### Added (Arquitetura pré-código — casos de uso + DER + DDD/CQRS, 2026-12-19)
 - `docs/architecture/USE_CASES.md` — diagrama de casos de uso, fluxos detalhados e sequências críticas.
 - `docs/architecture/ERD.md` — diagrama entidade-relacionamento derivado do DOMAIN_MODEL.

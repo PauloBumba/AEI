@@ -27,13 +27,13 @@ Entregar uma primeira versão pública **confiável e preditiva**: plataforma de
 
 | Entrega | Estado |
 |---|---|
-| 1 — Fundação | Não iniciado (documentação em curso) |
-| 2 — Dados eleitorais | Não iniciado |
+| 1 — Fundação | **Concluída com ressalvas** — monorepo + Compose + contratos + MassTransit (RabbitMQ+Kafka) implementados; `dotnet build`, `npm run build` e `pytest` passam; verificação de runtime Docker pendente |
+| 2 — Dados eleitorais | **Em curso** — modelo de domínio (19 entidades) + seed (21 províncias Lei 14/24, ciclos 1992–2027, plataformas) + endpoints de leitura implementados; infra de ingestão Kafka preparada; falta persistir resultados oficiais com proveniência (B5) |
 | 3 — Portal público | Não iniciado |
 | 4 — Dashboards | Não iniciado |
 | 5 — Research Desk | Não iniciado |
 | 6 — Administração | Não iniciado |
-| 7 — Coleta e sinais | Não iniciado |
+| 7 — Coleta e sinais | **Estrutura adiantada** — módulo `aei_collectors` (Python) com Facebook/YouTube/X/TikTok collectors, normalização, catálogo de monitorização, eventos Kafka `aei.social.*.v1`, scheduler e dedup — testado (11 testes); **nenhuma plataforma declarada integrada**: todas dependem de credenciais/aprovação (B6); ativação prevista nesta entrega |
 | 8 — Previsões | Não iniciado |
 | 9 — Homologação | Não iniciado |
 
