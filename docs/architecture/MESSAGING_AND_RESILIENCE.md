@@ -8,7 +8,9 @@
 |---|---|---|
 | **Kafka** | Fluxo contínuo de eventos, retenção, replay, consumer groups | Tarefas individuais, ACK por tarefa |
 | **RabbitMQ** | Distribuição de tarefas a workers (ACK, retry, DLQ, prioridades) | Stream/replay de eventos |
-| **MassTransit** | Integração .NET: consumers tipados, Outbox/Inbox, retry, middleware | É abstração — RabbitMQ é o motor |
+| **MassTransit** | **Abstração única de mensageria** — consumers/publishers tipados para Kafka (stream) e RabbitMQ (tasks); Outbox/Inbox, retry, middleware | Não é broker — Kafka e RabbitMQ são os motores |
+
+> **Decisão (2026-12-19):** todo o código de mensageria usa **MassTransit** — tanto o transporte Kafka (`MassTransit.Kafka`, eventos/stream) como RabbitMQ (`MassTransit.RabbitMQ`, filas de tarefas). Nenhum código usa clientes Kafka/RabbitMQ diretamente. Contratos em `building-blocks/contracts`.
 | **Redis** | Cache, locks, rate limit, dedup temporário | Persistência crítica de eventos |
 | **PostgreSQL** | Fonte durável + Outbox transacional | — |
 

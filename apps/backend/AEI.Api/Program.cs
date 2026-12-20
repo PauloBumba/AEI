@@ -15,11 +15,26 @@ builder.Services.AddDbContext<AeiDbContext>(opt =>
 builder.Services.AddMassTransit(x =>
 {
     x.AddConsumer<DemoTaskConsumer>();
+
     x.UsingRabbitMq((ctx, cfg) =>
     {
         cfg.Host(new Uri(builder.Configuration.GetConnectionString("RabbitMq")!));
         cfg.ReceiveEndpoint("aei.demo.tasks", e =>
             e.ConfigureConsumer<DemoTaskConsumer>(ctx));
+    });
+
+    // Kafka transport (event streaming) — rider MassTransit
+    x.AddRider(rider =>
+    {
+        rider.AddConsumer<DemoEventConsumer>();
+        rider.UsingKafka((ctx, kafka) =>
+        {
+            kafka.Host(builder.Configuration["Kafka:BootstrapServers"]);
+            kafka.TopicEndpoint<DemoEventMessage>("aei.demo.events", "aei-demo-group", e =>
+            {
+                e.ConfigureConsumer<DemoEventConsumer>(ctx);
+            });
+        });
     });
 });
 
@@ -53,7 +68,16 @@ app.MapPost("/api/demo/publish", async (IPublishEndpoint bus, CancellationToken 
         CorrelationId = Guid.NewGuid()
     };
     await bus.Publish(msg, ct);
-    return Results.Accepted($"/api/demo/tasks/{msg.TaskId}", msg);
+
+    var evt = new DemoEventMessage
+    {
+        EventId = Guid.NewGuid(),
+        CorrelationId = msg.CorrelationId,
+        OccurredAt = DateTime.UtcNow,
+        Payload = msg.Payload
+    };
+    await bus.Publish(evt, ct);
+    return Results.Accepted($"/api/demo/tasks/{msg.TaskId}", new { task = msg, @event = evt });
 });
 
 app.Run();

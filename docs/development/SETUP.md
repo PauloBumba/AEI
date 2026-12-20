@@ -62,3 +62,13 @@ python3 -m venv .venv && .venv/bin/pip install -e ".[test]"
 docker compose down           # manter volumes
 docker compose down -v        # apagar volumes (cuidado)
 ```
+
+## Mensageria — MassTransit (Kafka + RabbitMQ)
+
+Todo o código de mensageria usa **MassTransit** como abstração única:
+
+- **RabbitMQ** (`MassTransit.RabbitMQ`): filas de tarefas — `aei.demo.tasks` → `DemoTaskConsumer`.
+- **Kafka** (`MassTransit.Kafka`): stream de eventos — tópico `aei.demo.events`, consumer group `aei-demo-group` → `DemoEventConsumer`.
+- `POST /api/demo/publish` publica nos **dois** brokers (task + event) com o mesmo `CorrelationId`.
+
+Nenhum código usa clientes Kafka/RabbitMQ diretamente — só MassTransit + contratos em `building-blocks/contracts`.

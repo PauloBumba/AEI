@@ -105,3 +105,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/).
 - `docs/development/SETUP.md` — instruções completas.
 - Verificado: `dotnet build` OK, `npm run build` OK, `pytest` 3 passed, `docker compose config` válido.
 - **Pendente:** testes de runtime com infra (pull de imagens falhou neste ambiente — minio/postgis); Kafka pub/sub e fluxo demo a verificar quando Docker disponível.
+
+### Changed (MassTransit como abstração única, 2026-12-19)
+- Decisão registada: todo o código de mensageria usa MassTransit para Kafka (`MassTransit.Kafka`, rider/topic endpoint) e RabbitMQ (`MassTransit.RabbitMQ`, filas de tarefas). Documentado em `MESSAGING_AND_RESILIENCE.md` e ADR 0001.
+- Backend: `MassTransit.Kafka` adicionado; `DemoEventMessage`/`DemoEventConsumer` criados; `/api/demo/publish` publica task (RabbitMQ) + event (Kafka) com `CorrelationId` partilhado. `dotnet build` OK.
