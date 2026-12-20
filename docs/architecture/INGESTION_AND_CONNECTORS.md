@@ -210,3 +210,68 @@ Regras:
 | `SELECT ... FOR UPDATE` / advisory locks | transações curtas dentro do próprio Postgres |
 
 > **Resumo:** Redis lock = "só um por vez" para trabalho agendado/ Singleton (scheduler, agregador de janela, importação, publicação). Dentro do fluxo de mensagens, o broker já distribui — lock só onde há coordenação de *quando* e *quem*, não de *como*.
+
+## 11. Concorrência na leitura — pesquisa, cache e "ao mesmo tempo"
+
+### 11.1 Regra fundamental: leitura não precisa de lock
+
+| Recurso | Concorrência |
+|---|---|
+| **PostgreSQL (SELECT)** | MVCC — milhares de leituras simultâneas sem lock; cada uma vê um snapshot consistente |
+| **Redis (GET)** | single-threaded por comando mas processa ~100k ops/s; leituras concorrentes da mesma chave devolvem o mesmo valor — zero conflito |
+| **HTTP/portal** | cada request independente; não partilham estado |
+
+**Portanto:** 500 cidadãos a pesquisar ao mesmo tempo = 500 reads paralelos, nenhum lock. O lock só existe na **escrita** e nos **jobs singleton** (secção 10).
+
+### 11.2 O único problema de leitura: cache stampede
+
+Cenário: chave `aei:results:2022` expira → 200 requests chegam juntos → todos fazem miss → 200 queries iguais ao Postgres.
+
+Soluções (por ordem de preferência):
+
+1. **Request coalescing / lock por chave** — só o primeiro request popula o cache; os outros esperam ~ms e leem o valor já gravado:
+   ```
+   GET aei:results:2022 → miss?
+     SET aei:lock:cache:results:2022 owner NX PX 2000
+       sim → eu populo o cache → devolvo
+       não → poll GET até aparecer (ou timeout → query direta)
+   ```
+2. **Stale-while-revalidate** — servir o valor expirado enquanto um worker refresca em background (melhor UX, mais complexo).
+3. **TTL escalonado** — expirações com jitter (`ttl + random(0-10%)`) para não expirar tudo ao mesmo tempo.
+
+### 11.3 Pesquisa (Research Desk) — concorrência real
+
+Cada pergunta é uma sessão anónima independente:
+
+```
+User A pergunta "resultado 2022?" ──► ResearchSession A ──► LLM ──► resposta
+User B pergunta "o que é CASA-CE?" ──► ResearchSession B ──► LLM ──► resposta
+User C pergunta "previsão 2027"  ──► ResearchSession C ──► LLM ──► resposta
+```
+
+- **Sem lock entre sessões** — cada uma tem `AnonymousId`/`SessionId` próprio.
+- **Rate limit por sessão** (`AnonymousUsageRecord`) — ex.: 10 queries/hora; abuso é bloqueado por sessão, não globalmente.
+- **Gargalo real = LLM/Ollama** — serializa internamente ou usa fila de prioridade no RabbitMQ (`aei.research.query`); o banco quase não é tocado (só embeddings pgvector + leitura de citações).
+- **Citações são leitura pura** — `ResearchCitation` aponta para registos já publicados; concorrência irrelevante.
+
+### 11.4 Escrita concorrente nos mesmos dados (ex.: métricas)
+
+Aqui sim há coordenação — já coberta na secção 10:
+
+- **Agregador de janela** → lock `aei:lock:aggregate:<scope>:<window>` — só um worker agrega cada janela.
+- **Contadores incrementais** → se um dia houver `UPDATE ... SET count = count + 1` concorrente, Postgres resolve com row lock curto; ou melhor, acumular em `AttentionMetric` por janela (insert, não update).
+- **Dedup de publicação** → constraint única `(PlatformId, ExternalContentId)` — 2 consumers podem tentar inserir a mesma publicação; um ganha, o outro recebe violação → marca `IsDuplicate`.
+
+### 11.5 Resumo da matriz concorrência
+
+| Operação | Concorrente? | Mecanismo |
+|---|---|---|
+| Ler resultados/províncias | ✅ ilimitado | MVCC + Redis GET |
+| Cache miss simultâneo | ⚠️ stampede | lock por chave ou coalescing |
+| Research Desk (várias perguntas) | ✅ por sessão | rate limit, fila LLM |
+| Agregar mesma janela | ❌ um de cada vez | lock Redis por janela |
+| Importar mesmo ficheiro | ❌ um de cada vez | lock Redis por import |
+| Publicar mesma previsão | ❌ um de cada vez | lock Redis por (model,window) |
+| Inserir publicação duplicada | ⚠️ possível | constraint única resolve |
+
+> **Resumo numa frase:** ler é sempre livre e paralelo; escrever no mesmo recurso é que precisa de fila+lock — e mesmo aí, quem decide "quem escreve" é o lock Redis, não a ordem de chegada.
