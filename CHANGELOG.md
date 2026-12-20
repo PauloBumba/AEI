@@ -5,6 +5,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added (Arquitetura pré-código — casos de uso + DER + DDD/CQRS, 2026-12-19)
+- `docs/architecture/USE_CASES.md` — diagrama de casos de uso, fluxos detalhados e sequências críticas.
+- `docs/architecture/ERD.md` — diagrama entidade-relacionamento derivado do DOMAIN_MODEL.
+- `docs/architecture/DDD_CQRS_CLEAN.md` — estrutura do monorepo, bounded contexts, aplicação de CQRS e Clean Architecture.
+- `docs/architecture/PLATFORM_ARCHITECTURE.md` — arquitetura geral da plataforma consolidada (visão, fluxos, decisões, NFRs).
+- `docs/product/DOCUMENTS_MATRIX.md` — linha ARCHITECTURE atualizada: consolidada em PLATFORM_ARCHITECTURE.md.
+
 ### Added (Fase 2 — documentos oficiais, 2026-12-19)
 - `docs/product/USER_ROLES_AND_PERMISSIONS.md` — RBAC admin, convites, permissões, auditoria.
 - `docs/product/ELECTION_HISTORY.md` — estrutura histórica 1992–2027 com estados de cobertura (sem dados inventados).

@@ -23,7 +23,7 @@
 | RESEARCH_DESK_SPEC.md | Spec do Research Desk | `docs/product/` | ✅ criado Fase 2 | P1 |
 | ADMIN_PANEL_SPEC.md | Spec do admin | `docs/product/` | ✅ criado Fase 2 | P1 |
 | API_CONTRACTS.md | Contratos de API | `docs/api/` | ✅ conceitual | P0 |
-| ARCHITECTURE | Arquitetura oficial | `docs/architecture/` (OVERVIEW + DISTRIBUTED + DOMAIN_MODEL ref) | ⚠️ funcional mas sem um único ficheiro "ARCHITECTURE.md" — considerar consolidar | P1 |
+| ARCHITECTURE | Arquitetura oficial | `docs/architecture/PLATFORM_ARCHITECTURE.md` (consolidada) + `DDD_CQRS_CLEAN.md` + `USE_CASES.md` + `ERD.md` | ✅ consolidada em PLATFORM_ARCHITECTURE.md; OVERVIEW/DISTRIBUTED detalham | P1 |
 | ROADMAP.md | Roadmap | `docs/roadmap/` | ✅ | P0 |
 | TESTING_STRATEGY.md | Estratégia de testes | `docs/product/` | ✅ criado Fase 2 | P1 |
 | CHANGELOG.md | Histórico | `CHANGELOG.md` | ✅ | P0 |
