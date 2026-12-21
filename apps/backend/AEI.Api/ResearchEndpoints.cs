@@ -1,11 +1,13 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using AEI.Api.Domain;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
 
 namespace AEI.Api;
 
@@ -19,7 +21,7 @@ public static class ResearchEndpoints
 {
     public static void MapResearch(this WebApplication app)
     {
-        app.MapPost("/api/research/ask", async (AskRequest req, AeiDbContext db, IHttpClientFactory httpFactory) =>
+        app.MapPost("/api/research/ask", async (AskRequest req, AeiDbContext db, IHttpClientFactory httpFactory, IDistributedCache cache) =>
         {
             var question = (req.Question ?? "").Trim();
             if (question.Length < 3) return Results.BadRequest(new { error = "pergunta demasiado curta" });
@@ -28,7 +30,7 @@ public static class ResearchEndpoints
             var anon = string.IsNullOrWhiteSpace(req.AnonymousId) ? Guid.NewGuid().ToString("N")[..16] : req.AnonymousId;
             try
             {
-                return Results.Ok(await AskCore(db, httpFactory, question, anon));
+                return Results.Ok(await AskCore(db, httpFactory, cache, question, anon));
             }
             catch (Exception ex)
             {
@@ -70,7 +72,7 @@ public static class ResearchEndpoints
     }
 
     // Núcleo: sessão → pergunta → resposta → citações persistidas.
-    static async Task<object> AskCore(AeiDbContext db, IHttpClientFactory hf, string question, string anon)
+    static async Task<object> AskCore(AeiDbContext db, IHttpClientFactory hf, IDistributedCache cache, string question, string anon)
     {
         var session = new ResearchSession { AnonymousId = anon, StartedAt = DateTime.UtcNow };
         db.ResearchSessions.Add(session);
@@ -78,7 +80,7 @@ public static class ResearchEndpoints
         db.ResearchQueries.Add(query);
         await db.SaveChangesAsync();
 
-        var (answer, citations, source) = await Answer(db, hf, question);
+        var (answer, citations, source) = await Answer(db, hf, cache, question);
 
         var ans = new ResearchAnswer
         {
@@ -105,6 +107,7 @@ public static class ResearchEndpoints
         using var scope = sp.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AeiDbContext>();
         var hf = scope.ServiceProvider.GetRequiredService<IHttpClientFactory>();
+        var cache = scope.ServiceProvider.GetRequiredService<IDistributedCache>();
 
         var recent = await db.ResearchAnswers
             .OrderByDescending(a => a.AnsweredAt).Take(500)
@@ -118,7 +121,7 @@ public static class ResearchEndpoints
 
         foreach (var q in gaps)
         {
-            try { await AskCore(db, hf, q, "gap-retry"); }
+            try { await AskCore(db, hf, cache, q, "gap-retry"); }
             catch (Exception ex) { Console.WriteLine($"[research] retry '{q[..Math.Min(40, q.Length)]}': {ex.Message}"); }
         }
     }
@@ -132,7 +135,7 @@ public static class ResearchEndpoints
     }
 
     static async Task<(string answer, List<(string tt, int tid, string snip)> cites, string model)> Answer(
-        AeiDbContext db, IHttpClientFactory hf, string question)
+        AeiDbContext db, IHttpClientFactory hf, IDistributedCache cache, string question)
     {
         var q = Norm(question);
         var cites = new List<(string, int, string)>();
@@ -287,7 +290,7 @@ public static class ResearchEndpoints
         }
 
         // ── RAG geral: pesquisa interna + web → síntese LLM → evidência ──
-        var rag = await RagAnswer(db, hf, question, q, cites);
+        var rag = await RagAnswer(db, hf, cache, question, q, cites);
         return rag;
     }
 
@@ -300,7 +303,8 @@ public static class ResearchEndpoints
         "sobre","entre","quando","onde","porque","este","esta","isso","aqui","ali","voce",
         "tem","ter","foi","ser","mais","muito","pode","podem","fazer","diz","diga","gostaria",
         "aconteceu","acontece","disseram","afirmou","afirmaram","questao","coisa","pessoas","gente",
-        "agora","hoje","ontem","sera","falar","falou","soube","soubes","queria","gostava"
+        "agora","hoje","ontem","sera","falar","falou","soube","soubes","queria","gostava",
+        "quem","quais","onde","quando","porque","assim","ainda","quero","queres","sabe","disse"
     };
 
     static List<string> Keywords(string q) =>
@@ -467,26 +471,50 @@ public static class ResearchEndpoints
         return null;
     }
 
-    // Guarda fontes oficiais (.ao) como DataSource + SourceClaim — a BD cresce sozinha.
-    static async Task ProposeClaims(AeiDbContext db, List<WebHit> hits)
+    // Aprende com a internet: cada fonte web de qualidade vira Document +
+    // SourceClaim na BD — a próxima pergunta igual é respondida internamente.
+    static async Task LearnFromWeb(AeiDbContext db, List<WebHit> hits)
     {
-        var official = hits.Where(h => h.Url.Contains(".ao/") || h.Url.EndsWith(".ao")).Take(3).ToList();
-        foreach (var h in official)
+        var good = hits.Where(h => h.Snippet.Length > 80 && h.Url.StartsWith("http")).Take(3).ToList();
+        foreach (var h in good)
         {
             try
             {
                 var host = new Uri(h.Url).Host;
-                var src = await db.DataSources.FirstOrDefaultAsync(s => s.Url == h.Url || s.Name == host);
+                var kind = host.EndsWith(".ao") ? "official"
+                         : host.Contains("wikipedia") ? "encyclopedia" : "web";
+                var src = await db.DataSources.FirstOrDefaultAsync(s => s.Name == host);
                 if (src == null)
                 {
-                    src = new DataSource { Name = host, Kind = "official", Url = h.Url,
-                        ReliabilityNote = "descoberta automática via pesquisa web", Active = true };
+                    src = new DataSource
+                    {
+                        Name = host,
+                        Kind = kind,
+                        Url = $"https://{host}",
+                        ReliabilityNote = "aprendizagem automática do Research Desk — verificar antes de usar como oficial",
+                        Active = true,
+                    };
                     db.DataSources.Add(src);
                     await db.SaveChangesAsync();
                 }
-                var exists = await db.SourceClaims.AnyAsync(c => c.SourceId == src.Id && c.Claim == h.Snippet);
-                if (!exists && h.Snippet.Length > 10)
-                    db.SourceClaims.Add(new SourceClaim { Source = src, Claim = $"{h.Title}: {h.Snippet}" });
+
+                var title = h.Title.Length > 200 ? h.Title[..200] : h.Title;
+                var docExists = await db.Documents.AnyAsync(d => d.Title == title);
+                if (!docExists)
+                {
+                    db.Documents.Add(new Document
+                    {
+                        Title = title,
+                        DocumentType = "web-learned",
+                        Description = $"{h.Snippet} — fonte: {h.Url}",
+                        SourceId = src.Id,
+                    });
+                }
+
+                var claim = $"{h.Title}: {h.Snippet}";
+                var exists = await db.SourceClaims.AnyAsync(c => c.SourceId == src.Id && c.Claim == claim);
+                if (!exists)
+                    db.SourceClaims.Add(new SourceClaim { Source = src, Claim = claim, SourceReference = h.Url });
             }
             catch { }
         }
@@ -494,17 +522,33 @@ public static class ResearchEndpoints
     }
 
     static async Task<(string, List<(string tt, int tid, string snip)>, string)> RagAnswer(
-        AeiDbContext db, IHttpClientFactory hf, string question, string q,
+        AeiDbContext db, IHttpClientFactory hf, IDistributedCache cache, string question, string q,
         List<(string tt, int tid, string snip)> cites)
     {
         var kws = Keywords(q);
         var internalHits = await RetrieveInternal(db, kws);
         var searchQuery = string.Join(" ", kws.Take(6));
         if (searchQuery.Length <= 3) searchQuery = question;
-        var webHits = await WebSearch(hf, question, searchQuery);
-        _ = ProposeClaims(db, webHits); // regista fontes oficiais encontradas
 
-        foreach (var h in internalHits.Take(3)) cites.Add(("Publication", h.Id, h.Snippet.Length > 140 ? h.Snippet[..140] : h.Snippet));
+        // cache Redis: resultados web da mesma pesquisa servem 12h
+        var cacheKey = "aei:research:web:" + Convert.ToHexString(
+            SHA256.HashData(Encoding.UTF8.GetBytes(searchQuery)))[..24];
+        List<WebHit>? webHits = null;
+        var cached = await cache.GetStringAsync(cacheKey);
+        if (cached != null)
+            try { webHits = JsonSerializer.Deserialize<List<WebHit>>(cached); } catch { }
+        if (webHits == null)
+        {
+            webHits = await WebSearch(hf, question, searchQuery);
+            if (webHits.Count > 0)
+                await cache.SetStringAsync(cacheKey, JsonSerializer.Serialize(webHits),
+                    new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(12) });
+        }
+        await LearnFromWeb(db, webHits); // aprende: fontes boas viram Documents/Claims
+
+        foreach (var h in internalHits.Take(4))
+            cites.Add((h.Kind == "documento" ? "Document" : "SocialPublication", h.Id,
+                h.Snippet.Length > 140 ? h.Snippet[..140] : h.Snippet));
 
         var llm = await Synthesize(hf, question, internalHits, webHits);
         if (llm != null)
