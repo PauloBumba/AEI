@@ -59,6 +59,7 @@ builder.Services.AddStackExchangeRedisCache(opt =>
 builder.Services.AddHangfire(cfg =>
     cfg.UsePostgreSqlStorage(builder.Configuration.GetConnectionString("Postgres")));
 builder.Services.AddHangfireServer();
+builder.Services.AddTransient<ResearchGapRetryJob>();
 
 builder.Services.AddHealthChecks()
     .AddNpgSql(builder.Configuration.GetConnectionString("Postgres")!, name: "postgres");
@@ -71,6 +72,14 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<AeiDbContext>();
     await db.Database.MigrateAsync();
     await SeedData.SeedAsync(db);
+}
+
+// Re-tenta lacunas do Research Desk diariamente (aprendizagem contínua).
+// API service-based — a estática exige JobStorage.Current que não está definido.
+using (var scope = app.Services.CreateScope())
+{
+    var recurring = scope.ServiceProvider.GetRequiredService<IRecurringJobManager>();
+    recurring.AddOrUpdate<ResearchGapRetryJob>("research-gap-retry", j => j.Run(), Cron.Daily(3));
 }
 
 if (app.Environment.IsDevelopment())

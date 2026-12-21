@@ -26,32 +26,101 @@ public static class ResearchEndpoints
             if (question.Length > 500) return Results.BadRequest(new { error = "máximo 500 caracteres" });
 
             var anon = string.IsNullOrWhiteSpace(req.AnonymousId) ? Guid.NewGuid().ToString("N")[..16] : req.AnonymousId;
-            var session = new ResearchSession { AnonymousId = anon, StartedAt = DateTime.UtcNow };
-            db.ResearchSessions.Add(session);
-            var query = new ResearchQuery { Session = session, Question = question, AskedAt = DateTime.UtcNow };
-            db.ResearchQueries.Add(query);
-            await db.SaveChangesAsync();
-
-            var (answer, citations, source) = await Answer(db, httpFactory, question);
-
-            var ans = new ResearchAnswer
+            try
             {
-                Query = query, Answer = answer,
-                ModelVersion = source, AnsweredAt = DateTime.UtcNow,
-            };
-            db.ResearchAnswers.Add(ans);
-            await db.SaveChangesAsync();
-            foreach (var (tt, tid, snip) in citations)
-                db.ResearchCitations.Add(new ResearchCitation { Answer = ans, TargetType = tt, TargetId = tid, Snippet = snip });
-            await db.SaveChangesAsync();
-
-            return Results.Ok(new
+                return Results.Ok(await AskCore(db, httpFactory, question, anon));
+            }
+            catch (Exception ex)
             {
-                sessionId = session.Id, answerId = ans.Id,
-                answer = ans.Answer, modelVersion = ans.ModelVersion,
-                citations = citations.Select(c => new { type = c.tt, id = c.tid, snippet = c.snip }),
-            });
+                // Fallback total: BD indisponível → responde só com pesquisa web
+                Console.WriteLine($"[research] ask falhou ({ex.GetType().Name}) — modo web-only");
+                try
+                {
+                    var web = await WebSearch(httpFactory, question, question);
+                    var llm = web.Count > 0 ? await Synthesize(httpFactory, question, new(), web) : null;
+                    var answer = llm ?? (web.Count > 0
+                        ? "Encontrei fontes web (base de dados temporariamente indisponível):\n\n" +
+                          string.Join("\n", web.Take(4).Select(w => $"• **{w.Title}** — {w.Snippet}\n  {w.Url}"))
+                        : "Serviço temporariamente indisponível. Tenta novamente dentro de momentos.");
+                    return Results.Ok(new
+                    {
+                        sessionId = 0, answerId = 0, answer,
+                        modelVersion = "aei-web-only-fallback", citations = Array.Empty<object>()
+                    });
+                }
+                catch { return Results.Json(new { error = "serviço temporariamente indisponível" }, statusCode: 503); }
+            }
         });
+
+        // Lacunas de conhecimento: perguntas cuja última resposta foi "sem informação".
+        // O job ResearchGapRetry re-tenta-as — quando a BD crescer, são respondidas sozinhas.
+        app.MapGet("/api/research/gaps", async (AeiDbContext db) =>
+        {
+            var recent = await db.ResearchAnswers
+                .OrderByDescending(a => a.AnsweredAt).Take(300)
+                .Select(a => new { a.Answer, a.AnsweredAt, Q = a.Query.Question })
+                .ToListAsync();
+            var latest = recent.GroupBy(x => x.Q).Select(g => g.First())
+                .Where(x => x.Answer.StartsWith("Não encontrei") || x.Answer.Contains("LLM offline"))
+                .OrderByDescending(x => x.AnsweredAt).Take(20)
+                .Select(x => new { question = x.Q, lastAsked = x.AnsweredAt })
+                .ToList();
+            return Results.Ok(new { gaps = latest, count = latest.Count });
+        });
+    }
+
+    // Núcleo: sessão → pergunta → resposta → citações persistidas.
+    static async Task<object> AskCore(AeiDbContext db, IHttpClientFactory hf, string question, string anon)
+    {
+        var session = new ResearchSession { AnonymousId = anon, StartedAt = DateTime.UtcNow };
+        db.ResearchSessions.Add(session);
+        var query = new ResearchQuery { Session = session, Question = question, AskedAt = DateTime.UtcNow };
+        db.ResearchQueries.Add(query);
+        await db.SaveChangesAsync();
+
+        var (answer, citations, source) = await Answer(db, hf, question);
+
+        var ans = new ResearchAnswer
+        {
+            Query = query, Answer = answer,
+            ModelVersion = source, AnsweredAt = DateTime.UtcNow,
+        };
+        db.ResearchAnswers.Add(ans);
+        await db.SaveChangesAsync();
+        foreach (var (tt, tid, snip) in citations)
+            db.ResearchCitations.Add(new ResearchCitation { Answer = ans, TargetType = tt, TargetId = tid, Snippet = snip });
+        await db.SaveChangesAsync();
+
+        return new
+        {
+            sessionId = session.Id, answerId = ans.Id,
+            answer = ans.Answer, modelVersion = ans.ModelVersion,
+            citations = citations.Select(c => new { type = c.tt, id = c.tid, snippet = c.snip }),
+        };
+    }
+
+    // Re-tenta lacunas de conhecimento (chamado pelo job Hangfire).
+    public static async Task RetryGaps(IServiceProvider sp)
+    {
+        using var scope = sp.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AeiDbContext>();
+        var hf = scope.ServiceProvider.GetRequiredService<IHttpClientFactory>();
+
+        var recent = await db.ResearchAnswers
+            .OrderByDescending(a => a.AnsweredAt).Take(500)
+            .Select(a => new { a.Answer, a.AnsweredAt, Q = a.Query.Question })
+            .ToListAsync();
+        var gaps = recent.GroupBy(x => x.Q)
+            .Select(g => g.First())
+            .Where(x => x.Answer.StartsWith("Não encontrei") || x.Answer.Contains("LLM offline"))
+            .OrderByDescending(x => x.AnsweredAt).Take(10)
+            .Select(x => x.Q).ToList();
+
+        foreach (var q in gaps)
+        {
+            try { await AskCore(db, hf, q, "gap-retry"); }
+            catch (Exception ex) { Console.WriteLine($"[research] retry '{q[..Math.Min(40, q.Length)]}': {ex.Message}"); }
+        }
     }
 
     static string Norm(string s)
@@ -331,6 +400,7 @@ public static class ResearchEndpoints
         return hits;
     }
 
+
     // Síntese LLM: Gemini (se key válida) → Pollinations (melhor esforço) → null.
     static async Task<string?> Synthesize(IHttpClientFactory hf, string question,
         List<InternalHit> internalHits, List<WebHit> webHits)
@@ -460,4 +530,12 @@ public static class ResearchEndpoints
                 "Posso responder com precisão sobre: eleições e resultados (CNE), províncias, " +
                 "candidatos, partidos, previsões 2027, sondagens e sinais de atenção.", cites, "aei-structured-v1");
     }
+}
+
+// Job Hangfire: re-tenta lacunas de conhecimento diariamente.
+// Quando a base de dados cresce (novos documentos, resultados, fontes),
+// perguntas antes sem resposta passam a ser respondidas sozinhas.
+public class ResearchGapRetryJob(IServiceProvider sp)
+{
+    public Task Run() => ResearchEndpoints.RetryGaps(sp);
 }
