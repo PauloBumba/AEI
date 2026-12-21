@@ -25,5 +25,7 @@ public partial class AeiDbContext(DbContextOptions<AeiDbContext> options) : DbCo
             .HasIndex(m => new { m.Scope, m.WindowStart });
         modelBuilder.Entity<PredictionEstimate>()
             .HasIndex(e => new { e.RunId, e.CandidateId, e.ProvinceCode });
+        modelBuilder.Entity<TextEmbedding>()
+            .HasIndex(e => new { e.OwnerType, e.OwnerId });
     }
 }

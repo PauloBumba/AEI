@@ -8,6 +8,8 @@ using MassTransit;
 using MassTransit.KafkaIntegration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.StackExchangeRedis;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -52,8 +54,14 @@ builder.Services.AddMassTransit(x =>
 });
 
 builder.Services.AddHttpClient();
-builder.Services.AddStackExchangeRedisCache(opt =>
-    opt.Configuration = builder.Configuration["Redis:Connection"] ?? "localhost:6379,abortConnect=false");
+// Redis com fallback: se estiver indisponível, a app continua sem cache
+// (ResilientDistributedCache engole as falhas de ligação).
+builder.Services.AddSingleton(sp => new RedisCache(Options.Create(new RedisCacheOptions
+{
+    Configuration = builder.Configuration["Redis:Connection"] ?? "localhost:6379,abortConnect=false"
+})));
+builder.Services.AddSingleton<IDistributedCache>(sp =>
+    new ResilientDistributedCache(sp.GetRequiredService<RedisCache>()));
 
 // Hangfire — agendamento/orquestração de jobs (storage no próprio Postgres).
 builder.Services.AddHangfire(cfg =>

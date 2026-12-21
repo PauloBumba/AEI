@@ -39,7 +39,7 @@ public static class ResearchEndpoints
                 try
                 {
                     var web = await WebSearch(httpFactory, question, question);
-                    var llm = web.Count > 0 ? await Synthesize(httpFactory, question, new(), web) : null;
+                    var llm = web.Count > 0 ? await Synthesize(httpFactory, cache, question, new(), web) : null;
                     var answer = llm ?? (web.Count > 0
                         ? "Encontrei fontes web (base de dados temporariamente indisponível):\n\n" +
                           string.Join("\n", web.Take(4).Select(w => $"• **{w.Title}** — {w.Snippet}\n  {w.Url}"))
@@ -405,13 +405,14 @@ public static class ResearchEndpoints
     }
 
 
-    // Síntese LLM: Gemini (se key válida) → Pollinations (melhor esforço) → null.
-    static async Task<string?> Synthesize(IHttpClientFactory hf, string question,
+    // Síntese LLM: Gemini (se key válida) → Ollama local (1.5b→4b) → Pollinations → null.
+    static async Task<string?> Synthesize(IHttpClientFactory hf, IDistributedCache cache, string question,
         List<InternalHit> internalHits, List<WebHit> webHits)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("Eres o assistente do AEI (Angola Election Intelligence), observatório de dados eleitorais.");
-        sb.AppendLine("Responde em português europeu, de forma factual e curta (máx. 150 palavras), usando APENAS o contexto abaixo.");
+        sb.AppendLine("Eres o assistente do AEI (Angola Election Intelligence), observatório de dados eleitorais angolanos.");
+        sb.AppendLine("Responde em português de Angola, de forma factual e curta (máx. 150 palavras), usando APENAS o contexto abaixo.");
+        sb.AppendLine("A pergunta pode vir com girias ou expressões angolanas (ex.: 'bazuka', 'kitson', 'mãe', 'brother') — interpreta o sentido real antes de responder.");
         sb.AppendLine("Regras: cita cada facto com [AEI#id] ou [Fonte: título]; se o contexto não chegar, diz 'Não tenho informação verificável suficiente'; nunca inventes números nem fontes; distingue facto de interpretação.");
         if (internalHits.Count > 0)
         {
@@ -425,6 +426,12 @@ public static class ResearchEndpoints
         }
         sb.AppendLine($"\nPergunta: {question}");
         var prompt = sb.ToString();
+
+        // cache Redis: mesma pergunta+contexto → mesma síntese (LLM local é lento em CPU)
+        var llmKey = "aei:llm:resp:" + Convert.ToHexString(
+            SHA256.HashData(Encoding.UTF8.GetBytes(prompt)))[..24];
+        var cachedResp = await cache.GetStringAsync(llmKey);
+        if (cachedResp != null) return cachedResp;
 
         // 1) Gemini — se a key existir no ambiente
         var geminiKey = Environment.GetEnvironmentVariable("AEI_GEMINI_API_KEY")
@@ -448,13 +455,48 @@ public static class ResearchEndpoints
                 {
                     var j = await resp.Content.ReadFromJsonAsync<JsonElement>();
                     var txt = j.GetProperty("candidates")[0].GetProperty("content").GetProperty("parts")[0].GetProperty("text").GetString();
-                    if (!string.IsNullOrWhiteSpace(txt)) return txt.Trim();
+                    if (!string.IsNullOrWhiteSpace(txt))
+                    {
+                        var ans = txt.Trim();
+                        await cache.SetStringAsync(llmKey, ans,
+                            new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(24) });
+                        return ans;
+                    }
                 }
             }
             catch { }
         }
 
-        // 2) Pollinations — melhor esforço (rate limit apertado)
+        // 2) Ollama local — privado, sem custo, corre em CPU.
+        // Ordem: 1.5b (mais rápido) → instruct 4b (melhor qualidade) → qwen3:4b.
+        foreach (var model in new[] { "qwen2.5-coder:1.5b", "qwen3:4b-instruct-2507-q4_K_M", "qwen3:4b" })
+        {
+            try
+            {
+                var http = hf.CreateClient();
+                http.Timeout = TimeSpan.FromSeconds(90);
+                var resp = await http.PostAsync("http://localhost:11434/api/generate",
+                    JsonContent.Create(new
+                    {
+                        model, prompt, stream = false, think = false,
+                        options = new { temperature = 0.2, num_predict = 350 }
+                    }));
+                if (resp.IsSuccessStatusCode)
+                {
+                    var j = await resp.Content.ReadFromJsonAsync<JsonElement>();
+                    var txt = j.TryGetProperty("response", out var r) ? r.GetString()?.Trim() : null;
+                    if (!string.IsNullOrWhiteSpace(txt) && txt.Length > 30)
+                    {
+                        await cache.SetStringAsync(llmKey, txt,
+                            new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(24) });
+                        return txt;
+                    }
+                }
+            }
+            catch { }
+        }
+
+        // 3) Pollinations — melhor esforço (rate limit apertado)
         try
         {
             var http = hf.CreateClient();
@@ -464,16 +506,83 @@ public static class ResearchEndpoints
             if (resp.IsSuccessStatusCode)
             {
                 var txt = (await resp.Content.ReadAsStringAsync()).Trim();
-                if (txt.Length > 30) return txt;
+                if (txt.Length > 30)
+                {
+                    await cache.SetStringAsync(llmKey, txt,
+                        new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(24) });
+                    return txt;
+                }
             }
         }
         catch { }
         return null;
     }
 
+    // Embedding local via Ollama (nomic-embed-text, ~274MB, corre em CPU).
+    // Cache Redis 7 dias: mesmo texto → mesmo vetor, sem chamar o Ollama.
+    static async Task<float[]?> EmbedText(IHttpClientFactory hf, IDistributedCache cache, string text)
+    {
+        var embKey = "aei:embed:" + Convert.ToHexString(
+            SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..24];
+        var cachedEmb = await cache.GetStringAsync(embKey);
+        if (cachedEmb != null)
+            try { return JsonSerializer.Deserialize<float[]>(cachedEmb); } catch { }
+
+        try
+        {
+            var http = hf.CreateClient();
+            http.Timeout = TimeSpan.FromSeconds(20);
+            var resp = await http.PostAsync("http://localhost:11434/api/embed",
+                JsonContent.Create(new { model = "nomic-embed-text", input = text.Length > 2000 ? text[..2000] : text }));
+            if (!resp.IsSuccessStatusCode) return null;
+            var j = await resp.Content.ReadFromJsonAsync<JsonElement>();
+            if (!j.TryGetProperty("embeddings", out var arr) || arr.GetArrayLength() == 0) return null;
+            var vec = arr[0].EnumerateArray().Select(x => (float)x.GetDouble()).ToArray();
+            await cache.SetStringAsync(embKey, JsonSerializer.Serialize(vec),
+                new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromDays(7) });
+            return vec;
+        }
+        catch { return null; }
+    }
+
+    static double Cosine(float[] a, float[] b)
+    {
+        double dot = 0, na = 0, nb = 0;
+        for (var i = 0; i < a.Length && i < b.Length; i++) { dot += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; }
+        return na == 0 || nb == 0 ? 0 : dot / (Math.Sqrt(na) * Math.Sqrt(nb));
+    }
+
+    // Pesquisa semântica: embedding da pergunta × embeddings guardados (coseno em memória).
+    static async Task<List<InternalHit>> SemanticSearch(AeiDbContext db, IHttpClientFactory hf, IDistributedCache cache, string question)
+    {
+        var hits = new List<InternalHit>();
+        try
+        {
+            var qEmb = await EmbedText(hf, cache, question);
+            if (qEmb == null) return hits;
+            var embs = await db.TextEmbeddings.Where(e => e.OwnerType == "document").ToListAsync();
+            if (embs.Count == 0) return hits;
+
+            var scored = embs
+                .Select(e => (e.OwnerId, Score: Cosine(qEmb, JsonSerializer.Deserialize<float[]>(e.EmbeddingJson) ?? Array.Empty<float>())))
+                .OrderByDescending(x => x.Score).Where(x => x.Score > 0.5).Take(5).ToList();
+            if (scored.Count == 0) return hits;
+
+            var docs = await db.Documents.Where(d => scored.Select(s => s.OwnerId).Contains(d.Id)).ToListAsync();
+            foreach (var d in docs)
+            {
+                var snip = d.Title + (d.Description != null ? " — " + d.Description : "");
+                hits.Add(new InternalHit("documento", d.Id, snip.Length > 220 ? snip[..220] : snip));
+            }
+        }
+        catch { }
+        return hits;
+    }
+
     // Aprende com a internet: cada fonte web de qualidade vira Document +
-    // SourceClaim na BD — a próxima pergunta igual é respondida internamente.
-    static async Task LearnFromWeb(AeiDbContext db, List<WebHit> hits)
+    // SourceClaim + embedding semântico na BD — a próxima pergunta igual é
+    // respondida internamente (keyword E semântica).
+    static async Task LearnFromWeb(AeiDbContext db, IHttpClientFactory hf, IDistributedCache cache, List<WebHit> hits)
     {
         var good = hits.Where(h => h.Snippet.Length > 80 && h.Url.StartsWith("http")).Take(3).ToList();
         foreach (var h in good)
@@ -499,16 +608,28 @@ public static class ResearchEndpoints
                 }
 
                 var title = h.Title.Length > 200 ? h.Title[..200] : h.Title;
-                var docExists = await db.Documents.AnyAsync(d => d.Title == title);
-                if (!docExists)
+                var doc = await db.Documents.FirstOrDefaultAsync(d => d.Title == title);
+                if (doc == null)
                 {
-                    db.Documents.Add(new Document
+                    doc = new Document
                     {
                         Title = title,
                         DocumentType = "web-learned",
                         Description = $"{h.Snippet} — fonte: {h.Url}",
                         SourceId = src.Id,
-                    });
+                    };
+                    db.Documents.Add(doc);
+                    await db.SaveChangesAsync();
+
+                    // embedding semântico do documento aprendido (melhor esforço)
+                    var vec = await EmbedText(hf, cache, $"{title}. {h.Snippet}");
+                    if (vec != null)
+                        db.TextEmbeddings.Add(new TextEmbedding
+                        {
+                            OwnerType = "document", OwnerId = doc.Id,
+                            Model = "nomic-embed-text",
+                            EmbeddingJson = JsonSerializer.Serialize(vec),
+                        });
                 }
 
                 var claim = $"{h.Title}: {h.Snippet}";
@@ -544,13 +665,17 @@ public static class ResearchEndpoints
                 await cache.SetStringAsync(cacheKey, JsonSerializer.Serialize(webHits),
                     new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(12) });
         }
-        await LearnFromWeb(db, webHits); // aprende: fontes boas viram Documents/Claims
+        await LearnFromWeb(db, hf, cache, webHits); // aprende: fontes boas viram Documents/Claims+embeddings
+
+        // pesquisa semântica — encontra docs por significado, não só por palavra
+        internalHits.AddRange(await SemanticSearch(db, hf, cache, question));
+        internalHits = internalHits.GroupBy(h => (h.Kind, h.Id)).Select(g => g.First()).ToList();
 
         foreach (var h in internalHits.Take(4))
             cites.Add((h.Kind == "documento" ? "Document" : "SocialPublication", h.Id,
                 h.Snippet.Length > 140 ? h.Snippet[..140] : h.Snippet));
 
-        var llm = await Synthesize(hf, question, internalHits, webHits);
+        var llm = await Synthesize(hf, cache, question, internalHits, webHits);
         if (llm != null)
             return (llm, cites, "aei-rag-v1+llm");
 

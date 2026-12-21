@@ -356,6 +356,18 @@ public class Document
     public int? SourceId { get; set; }
 }
 
+// Embedding semântico de texto (gerado localmente via Ollama, ex. nomic-embed-text).
+// O vetor fica em JSON de floats — sem pgvector; similaridade coseno em memória.
+public class TextEmbedding
+{
+    public int Id { get; set; }
+    public string OwnerType { get; set; } = "";     // document|publication|...
+    public int OwnerId { get; set; }
+    public string Model { get; set; } = "";
+    public string EmbeddingJson { get; set; } = ""; // array JSON de floats
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
 public class DocumentVersion
 {
     public int Id { get; set; }

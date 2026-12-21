@@ -39,6 +39,7 @@ public partial class AeiDbContext
     public DbSet<DataSource> DataSources => Set<DataSource>();
     public DbSet<SourceClaim> SourceClaims => Set<SourceClaim>();
     public DbSet<Document> Documents => Set<Document>();
+    public DbSet<TextEmbedding> TextEmbeddings => Set<TextEmbedding>();
     public DbSet<DocumentVersion> DocumentVersions => Set<DocumentVersion>();
     public DbSet<Extraction> Extractions => Set<Extraction>();
     public DbSet<ValidationRecord> ValidationRecords => Set<ValidationRecord>();
