@@ -39,7 +39,8 @@ public static class ResearchEndpoints
                 try
                 {
                     var web = await WebSearch(httpFactory, question, question);
-                    var llm = web.Count > 0 ? await Synthesize(httpFactory, cache, question, new(), web) : null;
+                    var synth = web.Count > 0 ? await Synthesize(httpFactory, cache, question, new(), web) : (null, "none");
+                    var llm = synth.Text;
                     var answer = llm ?? (web.Count > 0
                         ? "Encontrei fontes web (base de dados temporariamente indisponível):\n\n" +
                           string.Join("\n", web.Take(4).Select(w => $"• **{w.Title}** — {w.Snippet}\n  {w.Url}"))
@@ -406,14 +407,15 @@ public static class ResearchEndpoints
 
 
     // Síntese LLM: Gemini (se key válida) → Ollama local (1.5b→4b) → Pollinations → null.
-    static async Task<string?> Synthesize(IHttpClientFactory hf, IDistributedCache cache, string question,
+    // Devolve (texto, provider) — o provider fica registado para auditoria/aprendizagem.
+    static async Task<(string? Text, string Provider)> Synthesize(IHttpClientFactory hf, IDistributedCache cache, string question,
         List<InternalHit> internalHits, List<WebHit> webHits)
     {
         var sb = new StringBuilder();
         sb.AppendLine("Eres o assistente do AEI (Angola Election Intelligence), observatório de dados eleitorais angolanos.");
         sb.AppendLine("Responde em português de Angola, de forma factual e curta (máx. 150 palavras), usando APENAS o contexto abaixo.");
         sb.AppendLine("A pergunta pode vir com girias ou expressões angolanas (ex.: 'bazuka', 'kitson', 'mãe', 'brother') — interpreta o sentido real antes de responder.");
-        sb.AppendLine("Regras: cita cada facto com [AEI#id] ou [Fonte: título]; se o contexto não chegar, diz 'Não tenho informação verificável suficiente'; nunca inventes números nem fontes; distingue facto de interpretação.");
+        sb.AppendLine("Regras: cita SEMPRE cada facto com [AEI#id] ou [Fonte: título] no fim da resposta; se o contexto não chegar, diz 'Não tenho informação verificável suficiente'; nunca inventes números nem fontes; distingue facto de interpretação.");
         if (internalHits.Count > 0)
         {
             sb.AppendLine("\nContexto AEI:");
@@ -431,7 +433,7 @@ public static class ResearchEndpoints
         var llmKey = "aei:llm:resp:" + Convert.ToHexString(
             SHA256.HashData(Encoding.UTF8.GetBytes(prompt)))[..24];
         var cachedResp = await cache.GetStringAsync(llmKey);
-        if (cachedResp != null) return cachedResp;
+        if (cachedResp != null) return (cachedResp, "cache");
 
         // 1) Gemini — se a key existir no ambiente
         var geminiKey = Environment.GetEnvironmentVariable("AEI_GEMINI_API_KEY")
@@ -460,7 +462,7 @@ public static class ResearchEndpoints
                         var ans = txt.Trim();
                         await cache.SetStringAsync(llmKey, ans,
                             new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(24) });
-                        return ans;
+                        return (ans, "gemini");
                     }
                 }
             }
@@ -489,7 +491,7 @@ public static class ResearchEndpoints
                     {
                         await cache.SetStringAsync(llmKey, txt,
                             new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(24) });
-                        return txt;
+                        return (txt, $"ollama:{model}");
                     }
                 }
             }
@@ -510,12 +512,12 @@ public static class ResearchEndpoints
                 {
                     await cache.SetStringAsync(llmKey, txt,
                         new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(24) });
-                    return txt;
+                    return (txt, "pollinations");
                 }
             }
         }
         catch { }
-        return null;
+        return (null, "none");
     }
 
     // Embedding local via Ollama (nomic-embed-text, ~274MB, corre em CPU).
@@ -560,7 +562,8 @@ public static class ResearchEndpoints
         {
             var qEmb = await EmbedText(hf, cache, question);
             if (qEmb == null) return hits;
-            var embs = await db.TextEmbeddings.Where(e => e.OwnerType == "document").ToListAsync();
+            var embs = await db.TextEmbeddings
+                .Where(e => e.OwnerType == "document" || e.OwnerType == "qa").ToListAsync();
             if (embs.Count == 0) return hits;
 
             var scored = embs
@@ -642,6 +645,51 @@ public static class ResearchEndpoints
         await db.SaveChangesAsync();
     }
 
+    // Aprende com as próprias respostas: cada síntese LLM bem-sucedida
+    // (Ollama local, Gemini, Pollinations — qualquer provider) é gravada
+    // como Document "qa-learned" + embedding. Perguntas iguais ou
+    // semanticamente próximas passam a ser respondidas internamente.
+    static async Task LearnFromAnswer(AeiDbContext db, IHttpClientFactory hf, IDistributedCache cache,
+        string question, string answer, string provider)
+    {
+        try
+        {
+            var q = question.Trim();
+            var title = "P: " + (q.Length > 140 ? q[..140] : q);
+            var desc = $"R[{provider}]: {answer}";
+
+            var doc = await db.Documents.FirstOrDefaultAsync(d => d.Title == title);
+            if (doc == null)
+            {
+                doc = new Document
+                {
+                    Title = title,
+                    DocumentType = "qa-learned",
+                    Description = desc,
+                };
+                db.Documents.Add(doc);
+                await db.SaveChangesAsync();
+
+                var vec = await EmbedText(hf, cache, $"{title}. {desc}");
+                if (vec != null)
+                    db.TextEmbeddings.Add(new TextEmbedding
+                    {
+                        OwnerType = "qa", OwnerId = doc.Id,
+                        Model = "nomic-embed-text",
+                        EmbeddingJson = JsonSerializer.Serialize(vec),
+                    });
+                await db.SaveChangesAsync();
+            }
+            else if (doc.Description != desc)
+            {
+                // Resposta melhorou/mudou de provider → atualiza o registo
+                doc.Description = desc;
+                await db.SaveChangesAsync();
+            }
+        }
+        catch { }
+    }
+
     static async Task<(string, List<(string tt, int tid, string snip)>, string)> RagAnswer(
         AeiDbContext db, IHttpClientFactory hf, IDistributedCache cache, string question, string q,
         List<(string tt, int tid, string snip)> cites)
@@ -675,9 +723,16 @@ public static class ResearchEndpoints
             cites.Add((h.Kind == "documento" ? "Document" : "SocialPublication", h.Id,
                 h.Snippet.Length > 140 ? h.Snippet[..140] : h.Snippet));
 
-        var llm = await Synthesize(hf, cache, question, internalHits, webHits);
-        if (llm != null)
-            return (llm, cites, "aei-rag-v1+llm");
+        var synth = await Synthesize(hf, cache, question, internalHits, webHits);
+        if (synth.Text != null)
+        {
+            // Aprendizagem contínua: só respostas ancoradas em fontes citadas
+            // ([AEI#]/[Fonte:]) viram conhecimento — evita gravar alucinações
+            // do modelo local como se fossem factos.
+            if (synth.Text.Contains("[AEI#") || synth.Text.Contains("[Fonte:"))
+                await LearnFromAnswer(db, hf, cache, question, synth.Text, synth.Provider);
+            return (synth.Text, cites, $"aei-rag-v1+llm:{synth.Provider}");
+        }
 
         // Sem LLM: devolve a evidência encontrada, rotulada — nunca inventa.
         if (webHits.Count > 0)
