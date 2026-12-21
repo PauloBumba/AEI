@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
@@ -216,48 +217,247 @@ public static class ResearchEndpoints
             return ($"**{party.Acronym}** — {party.Name}.{founded} O AEI regista {nCand} candidatura(s) associada(s) a este partido.", cites, "aei-structured-v1");
         }
 
-        // ── fallback: pesquisa web (DuckDuckGo/Wikipédia, sem chave) ──
-        var web = await WebAnswer(hf, question);
-        if (web != null)
-            return ($"{web} *(fonte: pesquisa web — informação geral, não verificada editorialmente pelo AEI)*", cites, "aei-web-fallback-v1");
-
-        return ("Não encontrei informação suficiente nas fontes do AEI nem na pesquisa web. " +
-                "Posso responder sobre: eleições e resultados (CNE), províncias, candidatos, " +
-                "previsões 2027, sondagens e sinais de atenção.", cites, "aei-structured-v1");
+        // ── RAG geral: pesquisa interna + web → síntese LLM → evidência ──
+        var rag = await RagAnswer(db, hf, question, q, cites);
+        return rag;
     }
 
-    // Fallback internet: DuckDuckGo instant answer → Wikipédia (pt).
-    // Rotulado como "não verificado pelo AEI" — nunca se passa por fonte oficial.
-    static async Task<string?> WebAnswer(IHttpClientFactory hf, string q)
+    record WebHit(string Title, string Snippet, string Url);
+    record InternalHit(string Kind, int Id, string Snippet);
+
+    static readonly HashSet<string> StopWords = new()
     {
+        "que","qual","como","para","com","uma","sao","dos","das","the","and","qual","quais",
+        "sobre","entre","quando","onde","porque","este","esta","isso","aqui","ali","voce",
+        "tem","ter","foi","ser","mais","muito","pode","podem","fazer","diz","diga","gostaria",
+        "aconteceu","acontece","disseram","afirmou","afirmaram","questao","coisa","pessoas","gente",
+        "agora","hoje","ontem","sera","falar","falou","soube","soubes","queria","gostava"
+    };
+
+    static List<string> Keywords(string q) =>
+        q.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+         .Where(w => w.Length > 3 && !StopWords.Contains(w))
+         .Select(w => w.StartsWith("angolan") ? "angola" : w)   // angolanas/angolano → angola
+         .Distinct().Take(6).ToList();
+
+    // Pesquisa interna: publicações e documentos do AEI por palavras-chave.
+    static async Task<List<InternalHit>> RetrieveInternal(AeiDbContext db, List<string> kws)
+    {
+        var hits = new List<InternalHit>();
+        if (kws.Count == 0) return hits;
+        try
+        {
+            // conjunto limitado recente → filtro em memória (escala de dev; migrar p/ FTS quando crescer)
+            var recent = await db.SocialPublications
+                .Where(p => p.TextContent != null)
+                .OrderByDescending(p => p.PublishedAt).Take(400)
+                .Select(p => new { p.Id, p.TextContent }).ToListAsync();
+            var pubs = recent
+                .Where(p => kws.Any(k => p.TextContent!.Contains(k, StringComparison.OrdinalIgnoreCase)))
+                .Take(4)
+                .Select(p => new InternalHit("publicação", p.Id,
+                    p.TextContent!.Length > 220 ? p.TextContent[..220] : p.TextContent!));
+            hits.AddRange(pubs);
+
+            var docs = await db.Documents.Take(200)
+                .Select(d => new { d.Id, d.Title, d.Description }).ToListAsync();
+            hits.AddRange(docs
+                .Where(d => kws.Any(k => d.Title.Contains(k, StringComparison.OrdinalIgnoreCase) ||
+                                         (d.Description ?? "").Contains(k, StringComparison.OrdinalIgnoreCase)))
+                .Take(3)
+                .Select(d => new InternalHit("documento", d.Id,
+                    d.Title + (d.Description != null ? " — " + (d.Description.Length > 160 ? d.Description[..160] : d.Description) : ""))));
+        }
+        catch { /* tabela pode não existir em ambientes antigos */ }
+        return hits;
+    }
+
+    // Pesquisa web: DuckDuckGo lite (pergunta completa) + Wikipédia full-text (keywords).
+    static async Task<List<WebHit>> WebSearch(IHttpClientFactory hf, string question, string searchQuery)
+    {
+        var hits = new List<WebHit>();
         try
         {
             var http = hf.CreateClient();
-            http.Timeout = TimeSpan.FromSeconds(8);
+            http.Timeout = TimeSpan.FromSeconds(10);
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("AEI-ResearchDesk/0.1 (+observatorio eleitoral)");
+            var html = await http.GetStringAsync(
+                $"https://lite.duckduckgo.com/lite/?q={Uri.EscapeDataString(question)}");
 
-            var ddg = $"https://api.duckduckgo.com/?q={Uri.EscapeDataString(q)}&format=json&no_html=1&skip_disambig=1";
-            var j = await http.GetFromJsonAsync<JsonElement>(ddg);
-            var abstractText = j.TryGetProperty("AbstractText", out var a) ? a.GetString() : null;
-            if (!string.IsNullOrWhiteSpace(abstractText)) return abstractText.Trim();
-            if (j.TryGetProperty("Answer", out var ans) && ans.ValueKind == JsonValueKind.String && ans.GetString()!.Length > 20)
-                return ans.GetString()!.Trim();
-
-            // Wikipédia: opensearch → summary do artigo
-            var wiki = $"https://pt.wikipedia.org/w/api.php?action=opensearch&search={Uri.EscapeDataString(q)}&limit=1&namespace=0&format=json";
-            var w = await http.GetFromJsonAsync<JsonElement>(wiki);
-            if (w.ValueKind == JsonValueKind.Array && w.GetArrayLength() >= 2)
+            // lite: <a rel="nofollow" href="//duckduckgo.com/l/?uddg=URL&..." class='result-link'>T</a>
+            //       <td class='result-snippet'>S</td>
+            var linkRe = new Regex(@"class='result-link'[^>]*href='([^']+)'[^>]*>(.*?)</a>", RegexOptions.Singleline);
+            var snipRe = new Regex(@"class='result-snippet'[^>]*>(.*?)</td>", RegexOptions.Singleline);
+            var links = linkRe.Matches(html).Cast<Match>().ToList();
+            var snips = snipRe.Matches(html).Cast<Match>().ToList();
+            for (var i = 0; i < Math.Min(links.Count, 6); i++)
             {
-                var title = w[1].EnumerateArray().FirstOrDefault().GetString();
-                if (!string.IsNullOrWhiteSpace(title))
+                var href = WebUtility.HtmlDecode(links[i].Groups[1].Value);
+                var m = Regex.Match(href, @"uddg=([^&]+)");
+                var url = m.Success ? Uri.UnescapeDataString(m.Groups[1].Value) : href;
+                var title = WebUtility.HtmlDecode(Regex.Replace(links[i].Groups[2].Value, "<[^>]+>", "")).Trim();
+                var snip = i < snips.Count
+                    ? WebUtility.HtmlDecode(Regex.Replace(snips[i].Groups[1].Value, "<[^>]+>", "")).Trim()
+                    : "";
+                if (title.Length > 3) hits.Add(new WebHit(title, snip.Length > 300 ? snip[..300] : snip, url));
+            }
+        }
+        catch (Exception ex) { Console.WriteLine($"[research] ddg falhou: {ex.Message}"); }
+
+        // Wikipédia pt — pesquisa full-text (list=search) com excertos (sem chave, estável)
+        try
+        {
+            var http = hf.CreateClient();
+            http.Timeout = TimeSpan.FromSeconds(10);
+            // Wikimedia exige User-Agent descritivo — sem ele devolve 403
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("AEI-ResearchDesk/0.1 (observatorio eleitoral; contacto: aei@localhost)");
+            var w = await http.GetFromJsonAsync<JsonElement>(
+                $"https://pt.wikipedia.org/w/api.php?action=query&list=search&srsearch={Uri.EscapeDataString(searchQuery)}&srlimit=4&format=json&utf8=1");
+            if (w.TryGetProperty("query", out var qp) && qp.TryGetProperty("search", out var arr))
+            {
+                foreach (var item in arr.EnumerateArray().Take(4))
                 {
-                    var sum = await http.GetFromJsonAsync<JsonElement>(
-                        $"https://pt.wikipedia.org/api/rest_v1/page/summary/{Uri.EscapeDataString(title)}");
-                    if (sum.TryGetProperty("extract", out var ex) && ex.GetString() is { Length: > 40 } txt)
-                        return $"{txt} (Wikipédia: {title})";
+                    var title = item.TryGetProperty("title", out var t) ? t.GetString() ?? "" : "";
+                    var raw = item.TryGetProperty("snippet", out var s) ? s.GetString() ?? "" : "";
+                    var snip = WebUtility.HtmlDecode(Regex.Replace(raw, "<[^>]+>", "")).Trim();
+                    if (title.Length > 3)
+                        hits.Add(new WebHit($"Wikipédia: {title}", snip.Length > 300 ? snip[..300] : snip,
+                            $"https://pt.wikipedia.org/wiki/{Uri.EscapeDataString(title.Replace(' ', '_'))}"));
                 }
             }
-            return null;
+            else Console.WriteLine("[research] wiki: estrutura JSON inesperada");
         }
-        catch { return null; }
+        catch (Exception ex) { Console.WriteLine($"[research] wiki falhou: {ex.Message}"); }
+        return hits;
+    }
+
+    // Síntese LLM: Gemini (se key válida) → Pollinations (melhor esforço) → null.
+    static async Task<string?> Synthesize(IHttpClientFactory hf, string question,
+        List<InternalHit> internalHits, List<WebHit> webHits)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("Eres o assistente do AEI (Angola Election Intelligence), observatório de dados eleitorais.");
+        sb.AppendLine("Responde em português europeu, de forma factual e curta (máx. 150 palavras), usando APENAS o contexto abaixo.");
+        sb.AppendLine("Regras: cita cada facto com [AEI#id] ou [Fonte: título]; se o contexto não chegar, diz 'Não tenho informação verificável suficiente'; nunca inventes números nem fontes; distingue facto de interpretação.");
+        if (internalHits.Count > 0)
+        {
+            sb.AppendLine("\nContexto AEI:");
+            foreach (var h in internalHits) sb.AppendLine($"- [AEI#{h.Id} {h.Kind}] {h.Snippet}");
+        }
+        if (webHits.Count > 0)
+        {
+            sb.AppendLine("\nFontes web:");
+            foreach (var w in webHits.Take(5)) sb.AppendLine($"- [Fonte: {w.Title}] {w.Snippet}");
+        }
+        sb.AppendLine($"\nPergunta: {question}");
+        var prompt = sb.ToString();
+
+        // 1) Gemini — se a key existir no ambiente
+        var geminiKey = Environment.GetEnvironmentVariable("AEI_GEMINI_API_KEY")
+                     ?? Environment.GetEnvironmentVariable("GEMINI_API_KEY")
+                     ?? Environment.GetEnvironmentVariable("GOOGLE_API_KEY");
+        if (!string.IsNullOrWhiteSpace(geminiKey))
+        {
+            try
+            {
+                var http = hf.CreateClient();
+                http.Timeout = TimeSpan.FromSeconds(30);
+                var body = JsonSerializer.Serialize(new
+                {
+                    contents = new[] { new { parts = new[] { new { text = prompt } } } },
+                    generationConfig = new { temperature = 0.2, maxOutputTokens = 400 }
+                });
+                var resp = await http.PostAsync(
+                    $"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={geminiKey}",
+                    new StringContent(body, Encoding.UTF8, "application/json"));
+                if (resp.IsSuccessStatusCode)
+                {
+                    var j = await resp.Content.ReadFromJsonAsync<JsonElement>();
+                    var txt = j.GetProperty("candidates")[0].GetProperty("content").GetProperty("parts")[0].GetProperty("text").GetString();
+                    if (!string.IsNullOrWhiteSpace(txt)) return txt.Trim();
+                }
+            }
+            catch { }
+        }
+
+        // 2) Pollinations — melhor esforço (rate limit apertado)
+        try
+        {
+            var http = hf.CreateClient();
+            http.Timeout = TimeSpan.FromSeconds(40);
+            var resp = await http.PostAsync("https://text.pollinations.ai/",
+                JsonContent.Create(new { messages = new[] { new { role = "user", content = prompt } }, model = "openai-fast" }));
+            if (resp.IsSuccessStatusCode)
+            {
+                var txt = (await resp.Content.ReadAsStringAsync()).Trim();
+                if (txt.Length > 30) return txt;
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    // Guarda fontes oficiais (.ao) como DataSource + SourceClaim — a BD cresce sozinha.
+    static async Task ProposeClaims(AeiDbContext db, List<WebHit> hits)
+    {
+        var official = hits.Where(h => h.Url.Contains(".ao/") || h.Url.EndsWith(".ao")).Take(3).ToList();
+        foreach (var h in official)
+        {
+            try
+            {
+                var host = new Uri(h.Url).Host;
+                var src = await db.DataSources.FirstOrDefaultAsync(s => s.Url == h.Url || s.Name == host);
+                if (src == null)
+                {
+                    src = new DataSource { Name = host, Kind = "official", Url = h.Url,
+                        ReliabilityNote = "descoberta automática via pesquisa web", Active = true };
+                    db.DataSources.Add(src);
+                    await db.SaveChangesAsync();
+                }
+                var exists = await db.SourceClaims.AnyAsync(c => c.SourceId == src.Id && c.Claim == h.Snippet);
+                if (!exists && h.Snippet.Length > 10)
+                    db.SourceClaims.Add(new SourceClaim { Source = src, Claim = $"{h.Title}: {h.Snippet}" });
+            }
+            catch { }
+        }
+        await db.SaveChangesAsync();
+    }
+
+    static async Task<(string, List<(string tt, int tid, string snip)>, string)> RagAnswer(
+        AeiDbContext db, IHttpClientFactory hf, string question, string q,
+        List<(string tt, int tid, string snip)> cites)
+    {
+        var kws = Keywords(q);
+        var internalHits = await RetrieveInternal(db, kws);
+        var searchQuery = string.Join(" ", kws.Take(6));
+        if (searchQuery.Length <= 3) searchQuery = question;
+        var webHits = await WebSearch(hf, question, searchQuery);
+        _ = ProposeClaims(db, webHits); // regista fontes oficiais encontradas
+
+        foreach (var h in internalHits.Take(3)) cites.Add(("Publication", h.Id, h.Snippet.Length > 140 ? h.Snippet[..140] : h.Snippet));
+
+        var llm = await Synthesize(hf, question, internalHits, webHits);
+        if (llm != null)
+            return (llm, cites, "aei-rag-v1+llm");
+
+        // Sem LLM: devolve a evidência encontrada, rotulada — nunca inventa.
+        if (webHits.Count > 0)
+        {
+            var sb = new StringBuilder("Encontrei estas fontes relevantes (resumo automático indisponível — LLM offline):\n\n");
+            foreach (var w in webHits.Take(4))
+                sb.AppendLine($"• **{w.Title}** — {w.Snippet}\n  {w.Url}\n");
+            sb.Append("*(fontes web — informação geral, não verificada editorialmente pelo AEI)*");
+            return (sb.ToString(), cites, "aei-rag-v1+web");
+        }
+        if (internalHits.Count > 0)
+        {
+            var sb = new StringBuilder("Encontrei conteúdo relacionado no AEI:\n\n");
+            foreach (var h in internalHits.Take(4)) sb.AppendLine($"• [{h.Kind} #{h.Id}] {h.Snippet}\n");
+            return (sb.ToString(), cites, "aei-rag-v1+internal");
+        }
+
+        return ("Não encontrei informação suficiente nas fontes do AEI nem na pesquisa web. " +
+                "Posso responder com precisão sobre: eleições e resultados (CNE), províncias, " +
+                "candidatos, partidos, previsões 2027, sondagens e sinais de atenção.", cites, "aei-structured-v1");
     }
 }

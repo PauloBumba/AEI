@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
-import { L, cardL, microL, pageLight, wrap } from "../theme";
+import { L } from "../theme";
+import PageShell from "../components/ui/PageShell";
+import { ErrorState, SourceChip } from "../components/ui/States";
 
 type Citation = { type: string; id: number; snippet: string };
 type Answer = {
@@ -61,66 +63,65 @@ export default function Research() {
   }
 
   return (
-    <main style={pageLight}><div style={wrap}>
-      <div style={{ maxWidth: 780, margin: "0 auto" }}>
-        <div style={microL}>AI Research Desk · público · sem conta</div>
-        <h1 style={{ fontSize: "1.5rem", margin: "0.4rem 0 0.5rem", color: L.text }}>
-          Pergunta ao observatório
-        </h1>
-        <p style={{ color: L.muted, fontSize: "0.9rem", lineHeight: 1.7, marginBottom: "1.4rem" }}>
-          Respostas baseadas nos dados e documentos do AEI — eleições, províncias, candidatos,
-          previsões e sinais — sempre com fonte citada. Quando o AEI não tem a informação,
-          o sistema diz isso em vez de inventar.
-        </p>
-
-        <div style={{ display: "flex", gap: "0.5rem", marginBottom: "0.8rem" }}>
+    <PageShell
+      kicker="AI Research Desk · público · sem conta"
+      title="Pergunta ao observatório"
+      description="Respostas baseadas nos dados e documentos do AEI — eleições, províncias, candidatos, previsões e sinais — sempre com fonte citada. Quando o AEI não tem a informação, o sistema diz isso em vez de inventar."
+      meta={<SourceChip source="Base de dados e documentos AEI" period="resposta em segundos" none={loading} />}
+    >
+      <div style={{ maxWidth: 780 }}>
+        <form onSubmit={e => { e.preventDefault(); ask(q); }} style={{ display: "flex", gap: "0.5rem", marginBottom: "0.5rem" }}>
+          <label className="aei-vh" htmlFor="research-q">A tua pergunta</label>
           <input
+            id="research-q"
             value={q}
             onChange={e => setQ(e.target.value)}
-            onKeyDown={e => e.key === "Enter" && ask(q)}
             placeholder="Ex.: Quantas províncias tem Angola?"
             maxLength={500}
-            aria-label="A tua pergunta"
-            style={{
-              flex: 1, padding: "0.7rem 0.9rem", fontSize: "0.92rem",
-              border: `1px solid ${L.border}`, borderRadius: 10, background: "#fff",
-              color: L.text, outline: "none",
-            }}
+            className="aei-search"
+            style={{ flex: 1, minHeight: 44 }}
           />
           <button
-            onClick={() => ask(q)}
+            type="submit"
+            className="aei-btn aei-btn-primary"
             disabled={loading || !q.trim()}
-            style={{
-              padding: "0.7rem 1.3rem", borderRadius: 10, border: "none", cursor: "pointer",
-              background: L.blue, color: "#fff", fontWeight: 600, fontSize: "0.9rem",
-              opacity: loading || !q.trim() ? 0.55 : 1,
-            }}
+            style={{ opacity: loading || !q.trim() ? 0.55 : 1, minHeight: 44 }}
           >{loading ? "A pensar…" : "Perguntar"}</button>
-        </div>
-        <div style={{ ...microL, marginBottom: "1.6rem" }}>{q.length}/500</div>
+        </form>
+        <div style={{ fontSize: "0.7rem", color: L.faint, marginBottom: "1.4rem" }}>{q.length}/500</div>
 
         <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginBottom: "1.6rem" }}>
           {SUGGESTIONS.map(s => (
-            <button key={s} onClick={() => { setQ(s); ask(s); }} style={{
-              ...microL, padding: "0.35rem 0.75rem", borderRadius: 99, cursor: "pointer",
-              border: `1px solid ${L.border}`, background: L.surface, color: L.blue,
+            <button key={s} type="button" onClick={() => { setQ(s); ask(s); }} style={{
+              fontSize: "0.72rem", fontWeight: 600, padding: "0.45rem 0.8rem", borderRadius: 99,
+              cursor: "pointer", minHeight: 36,
+              border: `1px solid ${L.border}`, background: "var(--aei-surface)", color: "var(--aei-accent-text)",
             }}>{s}</button>
           ))}
         </div>
 
-        {err && (
-          <div style={{ ...cardL, borderColor: "#d9a441", color: "#8a5a00" }}>{err}</div>
+        {err && <ErrorState message={err} onRetry={() => ask(q)} />}
+
+        {loading && (
+          <div role="status" aria-live="polite" className="aei-state">
+            <div className="aei-state-title">A pensar…</div>
+            <p className="aei-state-msg">A consultar a base do AEI e a preparar a resposta com fontes.</p>
+          </div>
         )}
 
-        {res && (
-          <div style={cardL}>
-            <div style={microL}>Resposta · modelo {res.modelVersion}</div>
+        {res && !loading && (
+          <section style={{ background: "var(--aei-surface)", border: `1px solid ${L.border}`, borderRadius: 12, padding: "1.15rem 1.3rem" }}>
+            <div style={{ fontSize: "0.66rem", letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--aei-muted)", fontWeight: 600 }}>
+              Resposta · modelo {res.modelVersion}
+            </div>
             <p style={{ fontSize: "0.95rem", lineHeight: 1.75, color: L.text, margin: "0.7rem 0 1rem", whiteSpace: "pre-wrap" }}>
               <Rich text={res.answer} />
             </p>
             {res.citations.length > 0 && (
               <div style={{ borderTop: `1px solid ${L.border}`, paddingTop: "0.9rem" }}>
-                <div style={microL}>Fontes citadas ({res.citations.length})</div>
+                <div style={{ fontSize: "0.66rem", letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--aei-muted)", fontWeight: 600 }}>
+                  Fontes citadas ({res.citations.length})
+                </div>
                 <ul style={{ margin: "0.5rem 0 0", padding: 0, listStyle: "none" }}>
                   {res.citations.map((c, i) => (
                     <li key={i} style={{
@@ -129,7 +130,7 @@ export default function Research() {
                     }}>
                       <span style={{
                         display: "inline-block", padding: "0.1rem 0.5rem", borderRadius: 6,
-                        background: L.blueSoft, color: L.blue, fontWeight: 600, marginRight: "0.5rem",
+                        background: "var(--aei-accent-soft)", color: "var(--aei-accent-text)", fontWeight: 600, marginRight: "0.5rem",
                       }}>{c.type} #{c.id}</span>
                       {c.snippet}
                     </li>
@@ -137,17 +138,20 @@ export default function Research() {
                 </ul>
               </div>
             )}
-          </div>
+          </section>
         )}
 
         {!res && !loading && !err && (
-          <div style={{ ...cardL, color: L.faint, fontSize: "0.85rem" }}>
+          <div style={{
+            border: `1px dashed ${L.border}`, borderRadius: 12, background: "var(--aei-surface)",
+            padding: "1.1rem 1.3rem", color: L.faint, fontSize: "0.85rem", lineHeight: 1.7,
+          }}>
             Podes perguntar sobre qualquer tema — o sistema tenta primeiro os dados do AEI
             (resultados CNE, províncias, previsões, sondagens) e, se não encontrar,
             pesquisa na internet com a fonte sempre identificada.
           </div>
         )}
       </div>
-    </div></main>
+    </PageShell>
   );
 }
