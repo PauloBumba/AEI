@@ -1,0 +1,43 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.12" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="Testcontainers.PostgreSql" Version="4.17.0" />
+    <PackageReference Include="Testcontainers.RabbitMq" Version="4.17.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AEI.Api\AEI.Api.csproj" />
+    <ProjectReference Include="..\..\src\AEI.Application\AEI.Application.csproj" />
+    <ProjectReference Include="..\..\src\AEI.Infrastructure\AEI.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\AEI.Domain\AEI.Domain.csproj" />
+    <ProjectReference Include="..\..\src\AEI.BuildingBlocks\AEI.BuildingBlocks.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      AdminAuthEndpoints do backend LEGADO (login HMAC interino do aei-admin,
+      ADR 003): fonte ligada em vez de ProjectReference — o legado expõe um
+      `Program` global que colidiria com o `AEI.Api.Program` da factory
+      WebApplicationFactory. Só depende de ASP.NET Core, por isso compila
+      limpo aqui e permite testar o endpoint num host mínimo.
+    -->
+    <Compile Include="..\..\AEI.Api\AdminAuthEndpoints.cs" Link="Legacy\AdminAuthEndpoints.cs" />
+  </ItemGroup>
+
+</Project>
