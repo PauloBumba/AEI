@@ -25,3 +25,6 @@ venv/
 # OS
 .DS_Store
 Thumbs.db
+
+# Referência de arquitectura (repo separado — não versionar aqui)
+InfraControl-/
