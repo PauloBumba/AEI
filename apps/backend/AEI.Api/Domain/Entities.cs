@@ -63,6 +63,13 @@ public class OfficialResult
     public decimal? Percentage { get; set; }
     public string? SourceReference { get; set; }
     public DateTime? PublishedAt { get; set; }
+
+    // Versionamento (DOMAIN_MODEL.md §3): nunca UPDATE destrutivo —
+    // nova versão com supersedes. Version: provisorio|definitivo|retificado.
+    public string? Version { get; set; }
+    public string? VoteCategory { get; set; }        // validos|brancos|nulos|comparecimento
+    public int? SupersedesId { get; set; }
+    public OfficialResult? Supersedes { get; set; }
 }
 
 // ===== Redes sociais =====
@@ -350,10 +357,11 @@ public class Document
 {
     public int Id { get; set; }
     public string Title { get; set; } = "";
-    public string? DocumentType { get; set; }        // lei|programa|discursos|resultado|...
+    public string? DocumentType { get; set; }        // lei|programa|discursos|resultado|web-learned|qa-learned|...
     public string? Description { get; set; }
     public DataSource? Source { get; set; }
     public int? SourceId { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;  // freshness: docs aprendidos expiram
 }
 
 // Embedding semântico de texto (gerado localmente via Ollama, ex. nomic-embed-text).

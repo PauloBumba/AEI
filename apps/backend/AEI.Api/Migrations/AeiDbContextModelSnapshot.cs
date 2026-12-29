@@ -506,6 +506,9 @@ namespace AEI.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
@@ -946,6 +949,15 @@ namespace AEI.Api.Migrations
                     b.Property<string>("SourceReference")
                         .HasColumnType("text");
 
+                    b.Property<int?>("SupersedesId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Version")
+                        .HasColumnType("text");
+
+                    b.Property<string>("VoteCategory")
+                        .HasColumnType("text");
+
                     b.Property<long?>("Votes")
                         .HasColumnType("bigint");
 
@@ -954,6 +966,8 @@ namespace AEI.Api.Migrations
                     b.HasIndex("CandidateId");
 
                     b.HasIndex("ProvinceId");
+
+                    b.HasIndex("SupersedesId");
 
                     b.HasIndex("ElectionId", "ProvinceId", "CandidateId");
 
@@ -2341,11 +2355,17 @@ namespace AEI.Api.Migrations
                         .WithMany()
                         .HasForeignKey("ProvinceId");
 
+                    b.HasOne("AEI.Api.Domain.OfficialResult", "Supersedes")
+                        .WithMany()
+                        .HasForeignKey("SupersedesId");
+
                     b.Navigation("Candidate");
 
                     b.Navigation("Election");
 
                     b.Navigation("Province");
+
+                    b.Navigation("Supersedes");
                 });
 
             modelBuilder.Entity("AEI.Api.Domain.PartyHistory", b =>

@@ -13,6 +13,11 @@ using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Gemini API key via user-secrets/config (nunca commitada) → env var para o Research Desk
+var geminiCfg = builder.Configuration["Gemini:ApiKey"];
+if (!string.IsNullOrWhiteSpace(geminiCfg))
+    Environment.SetEnvironmentVariable("AEI_GEMINI_API_KEY", geminiCfg);
+
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -219,7 +224,68 @@ app.MapGet("/api/ai/providers", async (AeiDbContext db, IDistributedCache cache)
         async () => await db.AiProviders.OrderBy(p => p.Priority).ToListAsync(),
         TimeSpan.FromMinutes(1)));
 
+// Frescura dos dados — transparência: quão actualizado está cada conjunto.
+// Um observatório só é tão bom quanto a idade dos seus dados.
+app.MapGet("/api/data/freshness", async (AeiDbContext db) =>
+{
+    var now = DateTime.UtcNow;
+    var pubs = await db.SocialPublications
+        .GroupBy(_ => 1)
+        .Select(g => new { Count = g.Count(), Last = g.Max(p => (DateTime?)p.PublishedAt) })
+        .FirstOrDefaultAsync();
+    var docs = await db.Documents
+        .GroupBy(_ => 1)
+        .Select(g => new { Count = g.Count(), Last = g.Max(d => (DateTime?)d.CreatedAt) })
+        .FirstOrDefaultAsync();
+    var analyses = await db.ContentAnalyses
+        .GroupBy(_ => 1)
+        .Select(g => new { Count = g.Count(), Last = g.Max(a => (DateTime?)a.AnalyzedAt) })
+        .FirstOrDefaultAsync();
+    var results = await db.OfficialResults.CountAsync();
+    var gaps = await db.ResearchAnswers.CountAsync(a =>
+        a.Answer.StartsWith("Não encontrei") || a.Answer.Contains("Não encontrei informação"));
+
+    static object Row(string name, long count, DateTime? last, DateTime now)
+    {
+        var ageH = last == null ? (double?)null : (now - last.Value).TotalHours;
+        var stale = ageH == null ? "sem dados" : ageH > 24 * 7 ? "stale" : ageH > 24 ? "aging" : "fresh";
+        var ageOut = ageH.HasValue ? Math.Round(ageH.Value, 1) : (double?)null;
+        return new { dataset = name, records = count, lastUpdate = last, ageHours = ageOut, status = stale };
+    }
+
+    return Results.Ok(new
+    {
+        generatedAt = now,
+        datasets = new[]
+        {
+            Row("publicações coletadas", pubs?.Count ?? 0, pubs?.Last, now),
+            Row("documentos", docs?.Count ?? 0, docs?.Last, now),
+            Row("análises NLP", analyses?.Count ?? 0, analyses?.Last, now),
+            Row("resultados oficiais", results, null, now),
+            Row("lacunas de conhecimento", gaps, null, now),
+        },
+        note = "resultados oficiais e lacunas não têm timestamp próprio — atualizam-se por ingestão curada",
+    });
+});
+
+// Gateway de IA partilhado: qualquer serviço (nlp_worker, futuros workers)
+// consome a MESMA cadeia AiProviders — budgets, telemetria e fallback
+// ficam num só sítio. POST {prompt} → {text, provider}
+app.MapPost("/api/ai/complete", async (AiCompleteRequest req, AeiDbContext db,
+    IHttpClientFactory hf, IDistributedCache cache) =>
+{
+    var prompt = (req.Prompt ?? "").Trim();
+    if (prompt.Length < 3) return Results.BadRequest(new { error = "prompt demasiado curto" });
+    if (prompt.Length > 8000) return Results.BadRequest(new { error = "máximo 8000 caracteres" });
+    var (text, provider) = await AiGateway.CompleteAsync(db, hf, cache, prompt);
+    return text != null
+        ? Results.Ok(new { text, provider })
+        : Results.Json(new { error = "nenhum provider de IA disponível" }, statusCode: 503);
+});
+
 app.MapResearch();
+app.MapCatalog();
+app.MapAdminAuth();
 
 app.MapPost("/api/demo/publish", async (IPublishEndpoint bus, ITopicProducer<DemoEventMessage> kafka, CancellationToken ct) =>
 {

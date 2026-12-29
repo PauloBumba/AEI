@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>AEI.Api</RootNamespace>
     <AssemblyName>AEI.Api</AssemblyName>
+    <UserSecretsId>aei-api-dev-7f3c9a2e</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Hangfire.AspNetCore" Version="1.8.20" />
