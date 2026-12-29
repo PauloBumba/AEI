@@ -27,15 +27,15 @@ Entregar uma primeira versão pública **confiável e preditiva**: plataforma de
 
 | Entrega | Estado |
 |---|---|
-| 1 — Fundação | **Concluída com ressalvas** — monorepo + Compose + contratos + MassTransit (RabbitMQ+Kafka) implementados; `dotnet build`, `npm run build` e `pytest` passam; verificação de runtime Docker pendente |
+| 1 — Fundação | **Concluída** — monorepo + Compose + contratos + MassTransit (RabbitMQ+Kafka); builds e testes passam; **runtime verificado 2026-12-27** (RUNBOOK §3; exceções: MinIO exige `docker login` no Docker Hub, Ollama usa a instância do host) |
 | 2 — Dados eleitorais | **Em curso** — modelo de domínio (19 entidades) + seed (21 províncias Lei 14/24, ciclos 1992–2027, plataformas) + endpoints de leitura implementados; infra de ingestão Kafka preparada; falta persistir resultados oficiais com proveniência (B5) |
-| 3 — Portal público | Não iniciado |
-| 4 — Dashboards | Não iniciado |
-| 5 — Research Desk | Não iniciado |
-| 6 — Administração | Não iniciado |
+| 3 — Portal público | **Concluído** — 24 rotas da §3.1, estados honestos §6.1, responsivo, QA Playwright 27/27 |
+| 4 — Dashboards | **Parcial** — dashboard administrativo com KPIs reais, sinais e estimativas + gráficos do portal; painéis avançados (mapa P5+) por entregar |
+| 5 — Research Desk | **Concluído** — legado `/api/research/{ask,gaps,web}` e backend novo CQRS `/api/v1/research/*` (RAG + web + citações), com avaliação (golden set) |
+| 6 — Administração | **Parcial** — app `/admin/*` (21 rotas, QA 41/41) com login HMAC interino (ADR 003) + Governance read (auditoria/publicação/RBAC); gestão de utilizadores e consola RAG sem endpoints — páginas em vazio honesto |
 | 7 — Coleta e sinais | **Estrutura adiantada** — módulo `aei_collectors` (Python) com Facebook/YouTube/X/TikTok collectors, normalização, catálogo de monitorização, eventos Kafka `aei.social.*.v1`, scheduler e dedup — testado (11 testes); **nenhuma plataforma declarada integrada**: todas dependem de credenciais/aprovação (B6); ativação prevista nesta entrega |
-| 8 — Previsões | Não iniciado |
-| 9 — Homologação | Não iniciado |
+| 8 — Previsões | **Parcial** — Predictions CQRS read (`/api/v1/{predictions/*,polls}`) com incerteza+disclaimer, sondagens e backtests no legado; calibração contínua pendente |
+| 9 — Homologação | **Em curso** — 78/78 testes de integração + QA dos frontends; backup/restauro validados 2026-12-27; segurança, desempenho e publicação pendentes |
 
 ## 4. Prioridades do ciclo 2027 (ELECTION_2027_SPEC §7)
 

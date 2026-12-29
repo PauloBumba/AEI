@@ -95,6 +95,9 @@ services:
       retries: 5
     networks: [aei-net]
 
+  # ===== Serviços opcionais (perfis explícitos — ver RUNBOOK §2) =====
+  # minio: exige `docker login` no Docker Hub antes do primeiro pull
+  # (sem auth, o `up -d` default falhava — verificado em 2026-12-27).
   minio:
     image: minio/minio:latest
     container_name: aei-minio
@@ -114,16 +117,20 @@ services:
       timeout: 5s
       retries: 5
     networks: [aei-net]
+    profiles: ["storage"]
 
+  # ollama: só quando NÃO houver ollama do host em :11434 (em dev o host
+  # costuma ter um — o compose não consegue bind da mesma porta).
   ollama:
     image: ollama/ollama:latest
     container_name: aei-ollama
     restart: unless-stopped
     ports:
-      - "11434:11434"
+      - "${OLLAMA_PORT:-11434}:11434"
     volumes:
       - aei-ollama:/root/.ollama
     networks: [aei-net]
+    profiles: ["ai"]
 
   # ===== UIs de desenvolvimento (opcionais — perfil "tools") =====
   adminer:

@@ -14,8 +14,13 @@
 ## 2. Arranque e paragem (desenvolvimento)
 
 ```bash
-# Subir infraestrutura
-docker compose up -d          # postgres+postgis, kafka, rabbitmq, redis, minio, ollama
+# Subir infraestrutura (core: postgres+postgis, kafka, rabbitmq, redis)
+docker compose up -d
+
+# Opcionais (perfis — ver §3.1):
+docker compose --profile tools up -d     # adminer :8082, kafbat UI :8080, redisinsight :5540
+docker compose --profile storage up -d   # minio :9000/:9001 (requer docker login no Docker Hub)
+docker compose --profile ai up -d        # ollama compose (só se NÃO houver ollama do host em :11434)
 
 # API .NET (terminal próprio)
 cd apps/backend && dotnet run --project AEI.Api        # :5000
@@ -35,18 +40,30 @@ docker compose down          # -v apaga volumes (CUIDADO: perde dados)
 
 ## 3. Verificação de saúde
 
-| Componente | Verificação |
-|---|---|
-| API | `GET /health` e `GET /api/status` |
-| FastAPI | `GET /health` |
-| PostgreSQL | health check do Compose + `AddNpgSql` na API |
-| RabbitMQ | management UI `:15672` (dev) ou teste `POST /api/demo/publish` |
-| Kafka | tópico `aei.demo.events` recebe evento demo |
-| Redis/MinIO | health checks do Compose |
+| Componente | Verificação | Estado (verificação runtime 2026-12-27) |
+|---|---|---|
+| API .NET | `GET /health` e `GET /api/status` | ✅ `:5000` |
+| FastAPI (IA) | `GET /health` | ✅ `:8000` |
+| PostgreSQL | health check do Compose + `AddNpgSql` na API | ✅ `:5433` (healthy) |
+| RabbitMQ | management API `:15672` + `POST /api/demo/publish` | ✅ publish→consumer OK |
+| Kafka | tópico `aei.demo.events` recebe evento demo (produce+consume) | ✅ API usa `localhost:9093` (listener host); em Docker usar `kafka:9092` |
+| Redis | `redis-cli PING` (compose) / `:6380` | ✅ PONG |
+| Adminer | `:8082` (perfil tools) | ✅ 200 |
+| Kafbat UI | `:8080` (perfil tools) | ✅ 200 |
+| RedisInsight | `:5540` (perfil tools) | ✅ 200 |
+| Ollama | `GET :11434/api/tags` | ✅ instância do host (modelo `nomic-embed-text`); compose no perfil `ai` |
+| MinIO | health check `mc ready local` | ⚠️ bloqueado: pull negado no Docker Hub sem `docker login` (perfil `storage`) |
 
 **Regra:** serviço sem health check verificado não está "no ar" — é configuração.
+Frontends: portal `:5173` ✅ · admin `:5174/admin/` ✅ (2026-12-27).
 
 ## 4. Backup e restauro
+
+### Script padrão (código + dados)
+
+```bash
+scripts/backup.sh    # → /home/bumba/backups/aei_code_*.tar.gz + aei_db_*.dump (valida PGDMP + tar)
+```
 
 ### PostgreSQL (dados estruturados — crítico)
 
@@ -58,6 +75,7 @@ docker compose exec postgres pg_dump -U aei -Fc aei > backup_$(date +%F).dump
 docker compose exec -T postgres pg_restore -U aei -d aei --clean < backup.dump
 ```
 
+- **Última verificação (2026-12-27)**: dump `aei_db_20261227_193228.dump` restaurado em `aei_restore_test` — 70 tabelas, `OfficialResults`=98, `SocialPublications`=270 (igual à origem); BD de teste removida.
 - **Frequência (produção)**: diário + WAL archiving/PITR quando aprovado.
 - **O que nunca fazer**: `docker compose down -v` em ambiente com dados reais.
 
