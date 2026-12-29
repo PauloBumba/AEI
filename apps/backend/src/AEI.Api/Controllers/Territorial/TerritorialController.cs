@@ -4,6 +4,7 @@ using AEI.Application.Territorial.Queries;
 using AEI.BuildingBlocks.Application.Response;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace AEI.Api.Controllers.Territorial;
 
@@ -13,6 +14,7 @@ namespace AEI.Api.Controllers.Territorial;
 /// resultado é a da TerritoryVersion vigente na data da eleição.
 /// </summary>
 [Route("api/v1/territory")]
+[EnableRateLimiting("public")]
 public sealed class TerritorialController(IMediator mediator) : BaseController
 {
     [HttpGet("units")]

@@ -98,6 +98,9 @@ public class SourceClaimRepository(DbContext dbContext) : ISourceClaimRepository
             .Take(take)
             .ToListAsync(cancellationToken);
     }
+
+    public Task<bool> ExistsAsync(int id, CancellationToken cancellationToken = default)
+        => dbContext.Set<SourceClaim>().AnyAsync(c => c.Id == id, cancellationToken);
 }
 
 public class ExtractionRepository(DbContext dbContext) : IExtractionRepository

@@ -49,6 +49,16 @@ public class PersonRepository(DbContext dbContext) : IPersonRepository
             return await query.FirstOrDefaultAsync(p => p.Slug == slug, cancellationToken);
         return null;
     }
+
+    public Task<bool> ExistsAsync(int id, CancellationToken cancellationToken = default)
+        => dbContext.Set<Person>().AnyAsync(p => p.Id == id, cancellationToken);
+
+    public Task<bool> ExistsBySlugAsync(string slug, CancellationToken cancellationToken = default)
+        => dbContext.Set<Person>().AnyAsync(
+            p => p.Slug != null && p.Slug.ToLower() == slug.ToLower(), cancellationToken);
+
+    public void Add(Person person)
+        => dbContext.Set<Person>().Add(person);
 }
 
 public class PartyHistoryRepository(DbContext dbContext) : IPartyHistoryRepository
@@ -61,6 +71,9 @@ public class PartyHistoryRepository(DbContext dbContext) : IPartyHistoryReposito
             .Where(h => h.PartyId == partyId)
             .OrderByDescending(h => h.Date)
             .ToListAsync(cancellationToken);
+
+    public void Add(PartyHistory entry)
+        => dbContext.Set<PartyHistory>().Add(entry);
 }
 
 public class CoalitionRepository(DbContext dbContext) : ICoalitionRepository
@@ -81,4 +94,39 @@ public class CoalitionRepository(DbContext dbContext) : ICoalitionRepository
             .OrderBy(c => c.Name)
             .ToListAsync(cancellationToken);
     }
+
+    public Task<Coalition?> FindByIdAsync(int id, CancellationToken cancellationToken = default)
+        => dbContext.Set<Coalition>()
+            .Include(c => c.Members)
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+
+    public void Add(Coalition coalition)
+        => dbContext.Set<Coalition>().Add(coalition);
+}
+
+// ── Repositórios de escrita dos agregados filhos ──
+
+public class MandateRepository(DbContext dbContext) : IMandateRepository
+{
+    public void Add(Mandate mandate) => dbContext.Set<Mandate>().Add(mandate);
+}
+
+public class PartyMembershipRepository(DbContext dbContext) : IPartyMembershipRepository
+{
+    public void Add(PartyMembership membership) => dbContext.Set<PartyMembership>().Add(membership);
+}
+
+public class ElectionCandidacyRepository(DbContext dbContext) : IElectionCandidacyRepository
+{
+    public void Add(ElectionCandidacy candidacy) => dbContext.Set<ElectionCandidacy>().Add(candidacy);
+}
+
+public class BiographySectionRepository(DbContext dbContext) : IBiographySectionRepository
+{
+    public void Add(BiographySection section) => dbContext.Set<BiographySection>().Add(section);
+}
+
+public class PoliticalPositionRepository(DbContext dbContext) : IPoliticalPositionRepository
+{
+    public void Add(PoliticalPosition position) => dbContext.Set<PoliticalPosition>().Add(position);
 }

@@ -7,10 +7,10 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace AEI.IntegrationTests.Identity;
 
 /// <summary>
-/// Slice Identity — register/login/logout/me sobre PostgreSQL real.
-/// Cobre: criação de utilizador com role Viewer, cookie de sessão,
-/// anti-enumeração (senha errada = mesma resposta de e-mail inexistente),
-/// bootstrap do admin via configuração.
+/// Fluxo de convite de acesso — port do padrão InfraControl:
+/// admin emite convite → link/token → preview → aceite (provisiona
+/// conta INACTIVA) → activação (define password) → login.
+/// Recusa e token errado são cobertos; registo directo não existe.
 /// </summary>
 [Collection("AeiApi")]
 public sealed class AuthenticationIntegrationTests(AeiWebApplicationFactory factory)
@@ -24,20 +24,70 @@ public sealed class AuthenticationIntegrationTests(AeiWebApplicationFactory fact
         return JsonDocument.Parse(body);
     }
 
-    [Fact]
-    public async Task Register_Then_Login_Then_Me_Returns_User_With_Cookie()
+    private static async Task<JsonElement> DataAsync(HttpResponseMessage response)
+    {
+        using var envelope = await ReadEnvelopeAsync(response);
+        return envelope.RootElement.GetProperty("data").Clone();
+    }
+
+    private async Task<HttpClient> LoginAdminAsync()
     {
         var client = CreateClient();
-        var email = $"user-{Guid.NewGuid():N}@aei.test";
+        var login = await client.PostAsJsonAsync("/api/v1/auth/login", new
+        {
+            email = "admin@aei.test",
+            password = "Admin@123"
+        });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        return client;
+    }
 
-        var register = await client.PostAsJsonAsync("/api/v1/auth/register", new
+    /// <summary>Emite convite como admin — devolve (id, token).</summary>
+    private async Task<(Guid Id, string Token)> CreateInviteAsync(
+        HttpClient admin, string email, params string[] roles)
+    {
+        var response = await admin.PostAsJsonAsync("/api/v1/users/invites", new
         {
             email,
-            displayName = "Utilizador Teste",
-            password = "Senha@123"
+            roles = roles.Length > 0 ? roles : new[] { "Viewer" }
         });
-        Assert.Equal(HttpStatusCode.Created, register.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var data = await DataAsync(response);
+        return (data.GetProperty("id").GetGuid(), data.GetProperty("token").GetString()!);
+    }
 
+    /// <summary>Ciclo completo: preview → accept → activate → login OK.</summary>
+    private async Task<(Guid InviteId, string Token, string Email)> ProvisionUserAsync(
+        HttpClient admin, string email, string password = "Senha@123", params string[] roles)
+    {
+        var (inviteId, token) = await CreateInviteAsync(admin, email, roles);
+
+        var preview = await admin.GetAsync($"/api/v1/invites/{inviteId}?token={token}");
+        Assert.Equal(HttpStatusCode.OK, preview.StatusCode);
+
+        var accept = await admin.PostAsJsonAsync($"/api/v1/invites/{inviteId}/accept", new { token });
+        Assert.Equal(HttpStatusCode.OK, accept.StatusCode);
+
+        var activate = await admin.PostAsJsonAsync($"/api/v1/invites/{inviteId}/activate", new
+        {
+            token,
+            password,
+            displayName = "Utilizador Convite"
+        });
+        Assert.Equal(HttpStatusCode.OK, activate.StatusCode);
+
+        return (inviteId, token, email);
+    }
+
+    [Fact]
+    public async Task Invite_Accept_Activate_Login_Me_Returns_User_With_Roles()
+    {
+        var admin = await LoginAdminAsync();
+        var email = $"user-{Guid.NewGuid():N}@aei.test";
+
+        await ProvisionUserAsync(admin, email, roles: "Operator");
+
+        var client = CreateClient();
         var login = await client.PostAsJsonAsync("/api/v1/auth/login", new
         {
             email,
@@ -45,37 +95,110 @@ public sealed class AuthenticationIntegrationTests(AeiWebApplicationFactory fact
         });
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
 
-        using var envelope = await ReadEnvelopeAsync(login);
-        Assert.True(envelope.RootElement.GetProperty("isSuccess").GetBoolean());
-        var data = envelope.RootElement.GetProperty("data");
-        Assert.Equal(email, data.GetProperty("user").GetProperty("email").GetString());
-        Assert.Contains("Viewer", data.GetProperty("user").GetProperty("roles").EnumerateArray()
-            .Select(role => role.GetString()));
+        var loginData = await DataAsync(login);
+        Assert.Equal(email, loginData.GetProperty("user").GetProperty("email").GetString());
+        Assert.Equal("Utilizador Convite", loginData.GetProperty("user")
+            .GetProperty("displayName").GetString());
+        Assert.Contains("Operator", loginData.GetProperty("user")
+            .GetProperty("roles").EnumerateArray().Select(r => r.GetString()));
 
         var me = await client.GetAsync("/api/v1/auth/me");
         Assert.Equal(HttpStatusCode.OK, me.StatusCode);
-
-        using var meEnvelope = await ReadEnvelopeAsync(me);
-        var meData = meEnvelope.RootElement.GetProperty("data");
+        var meData = await DataAsync(me);
         Assert.Equal(email, meData.GetProperty("email").GetString());
-        Assert.Equal("Utilizador Teste", meData.GetProperty("displayName").GetString());
-        Assert.Contains("Viewer", meData.GetProperty("roles").EnumerateArray()
-            .Select(role => role.GetString()));
+        Assert.Contains("Operator", meData.GetProperty("roles").EnumerateArray()
+            .Select(r => r.GetString()));
+    }
+
+    [Fact]
+    public async Task Accepted_But_Not_Activated_Cannot_Login()
+    {
+        var admin = await LoginAdminAsync();
+        var email = $"pending-{Guid.NewGuid():N}@aei.test";
+        var (inviteId, token) = await CreateInviteAsync(admin, email);
+
+        var accept = await admin.PostAsJsonAsync($"/api/v1/invites/{inviteId}/accept", new { token });
+        Assert.Equal(HttpStatusCode.OK, accept.StatusCode);
+
+        // Conta provisionada mas sem password → login falha.
+        var client = CreateClient();
+        var login = await client.PostAsJsonAsync("/api/v1/auth/login", new
+        {
+            email,
+            password = "Qualquer@123"
+        });
+        Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
+    }
+
+    [Fact]
+    public async Task Activate_Without_Accept_Fails()
+    {
+        var admin = await LoginAdminAsync();
+        var email = $"noaccept-{Guid.NewGuid():N}@aei.test";
+        var (inviteId, token) = await CreateInviteAsync(admin, email);
+
+        var activate = await admin.PostAsJsonAsync($"/api/v1/invites/{inviteId}/activate", new
+        {
+            token,
+            password = "Senha@123"
+        });
+        Assert.Equal(HttpStatusCode.Conflict, activate.StatusCode);
+    }
+
+    [Fact]
+    public async Task Accept_With_Wrong_Token_Returns_401()
+    {
+        var admin = await LoginAdminAsync();
+        var email = $"wrongtok-{Guid.NewGuid():N}@aei.test";
+        var (inviteId, _) = await CreateInviteAsync(admin, email);
+
+        var accept = await admin.PostAsJsonAsync($"/api/v1/invites/{inviteId}/accept", new
+        {
+            token = "token-errado"
+        });
+        Assert.Equal(HttpStatusCode.Unauthorized, accept.StatusCode);
+    }
+
+    [Fact]
+    public async Task Reject_Invite_Makes_It_Terminal()
+    {
+        var admin = await LoginAdminAsync();
+        var email = $"reject-{Guid.NewGuid():N}@aei.test";
+        var (inviteId, token) = await CreateInviteAsync(admin, email);
+
+        var reject = await admin.PostAsJsonAsync($"/api/v1/invites/{inviteId}/reject", new { token });
+        Assert.Equal(HttpStatusCode.OK, reject.StatusCode);
+
+        // Aceite posterior → 409 (convite já decidido).
+        var accept = await admin.PostAsJsonAsync($"/api/v1/invites/{inviteId}/accept", new { token });
+        Assert.Equal(HttpStatusCode.Conflict, accept.StatusCode);
+
+        // Preview mostra o estado terminal.
+        var preview = await admin.GetAsync($"/api/v1/invites/{inviteId}?token={token}");
+        Assert.Equal(HttpStatusCode.OK, preview.StatusCode);
+        var previewData = await DataAsync(preview);
+        Assert.Equal("rejected", previewData.GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task Preview_With_Wrong_Token_Returns_404()
+    {
+        var admin = await LoginAdminAsync();
+        var email = $"preview-{Guid.NewGuid():N}@aei.test";
+        var (inviteId, _) = await CreateInviteAsync(admin, email);
+
+        var preview = await admin.GetAsync($"/api/v1/invites/{inviteId}?token=errado");
+        Assert.Equal(HttpStatusCode.NotFound, preview.StatusCode);
     }
 
     [Fact]
     public async Task Login_With_Wrong_Password_Returns_401()
     {
-        var client = CreateClient();
+        var admin = await LoginAdminAsync();
         var email = $"wrong-{Guid.NewGuid():N}@aei.test";
+        await ProvisionUserAsync(admin, email);
 
-        await client.PostAsJsonAsync("/api/v1/auth/register", new
-        {
-            email,
-            displayName = "Utilizador",
-            password = "Senha@123"
-        });
-
+        var client = CreateClient();
         var login = await client.PostAsJsonAsync("/api/v1/auth/login", new
         {
             email,
@@ -112,40 +235,13 @@ public sealed class AuthenticationIntegrationTests(AeiWebApplicationFactory fact
     }
 
     [Fact]
-    public async Task Register_Duplicate_Email_Returns_409()
-    {
-        var client = CreateClient();
-        var email = $"dup-{Guid.NewGuid():N}@aei.test";
-
-        var first = await client.PostAsJsonAsync("/api/v1/auth/register", new
-        {
-            email,
-            displayName = "Primeiro",
-            password = "Senha@123"
-        });
-        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
-
-        var second = await client.PostAsJsonAsync("/api/v1/auth/register", new
-        {
-            email,
-            displayName = "Segundo",
-            password = "Outra@123"
-        });
-        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
-    }
-
-    [Fact]
     public async Task Logout_Revokes_Cookie()
     {
-        var client = CreateClient();
+        var admin = await LoginAdminAsync();
         var email = $"logout-{Guid.NewGuid():N}@aei.test";
+        await ProvisionUserAsync(admin, email);
 
-        await client.PostAsJsonAsync("/api/v1/auth/register", new
-        {
-            email,
-            displayName = "Logout",
-            password = "Senha@123"
-        });
+        var client = CreateClient();
         var login = await client.PostAsJsonAsync("/api/v1/auth/login", new
         {
             email,
@@ -172,10 +268,9 @@ public sealed class AuthenticationIntegrationTests(AeiWebApplicationFactory fact
         });
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
 
-        using var envelope = await ReadEnvelopeAsync(login);
-        var roles = envelope.RootElement.GetProperty("data")
-            .GetProperty("user").GetProperty("roles").EnumerateArray()
-            .Select(role => role.GetString());
+        var loginData = await DataAsync(login);
+        var roles = loginData.GetProperty("user").GetProperty("roles")
+            .EnumerateArray().Select(r => r.GetString());
         Assert.Contains("Admin", roles);
     }
 }

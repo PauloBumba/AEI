@@ -14,6 +14,21 @@ public class ElectionRepository(DbContext dbContext) : IElectionRepository
 {
     public async Task<IReadOnlyList<Election>> GetAllAsync(CancellationToken cancellationToken = default)
         => await dbContext.Set<Election>().AsNoTracking().ToListAsync(cancellationToken);
+
+    public Task<bool> ExistsAsync(int id, CancellationToken cancellationToken = default)
+        => dbContext.Set<Election>().AnyAsync(e => e.Id == id, cancellationToken);
+}
+
+public class PartyRepository(DbContext dbContext) : IPartyRepository
+{
+    public Task<bool> ExistsAsync(int id, CancellationToken cancellationToken = default)
+        => dbContext.Set<PoliticalParty>().AnyAsync(p => p.Id == id, cancellationToken);
+}
+
+public class CandidacyRepository(DbContext dbContext) : ICandidacyRepository
+{
+    public Task<bool> ExistsAsync(int id, CancellationToken cancellationToken = default)
+        => dbContext.Set<Candidacy>().AnyAsync(c => c.Id == id, cancellationToken);
 }
 
 public class ElectoralResultRepository(DbContext dbContext) : IElectoralResultRepository

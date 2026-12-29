@@ -78,13 +78,23 @@ public static class DependencyInjection
             configuration.GetSection(BootstrapAdminOptions.SectionName));
 
         services.AddScoped<IIdentityAuthenticationService, IdentityAuthenticationService>();
+        services.AddScoped<AEI.Application.Identity.Sessions.ISessionService, SessionService>();
+        services.AddScoped<AEI.Application.Identity.Sessions.IActiveSessionReader, ActiveSessionReader>();
+        services.Configure<AEI.Application.Identity.Sessions.SessionLifetimeOptions>(
+            configuration.GetSection(AEI.Application.Identity.Sessions.SessionLifetimeOptions.SectionName));
         services.AddScoped<IAdminBootstrapper, AdminBootstrapper>();
         services.AddScoped<IAuditWriter, AuditWriter>();
+        services.AddScoped<AEI.Application.Identity.Ports.IUserInviteRepository, UserInviteRepository>();
+        services.AddScoped<AEI.Application.Identity.Ports.IUserAccountDirectory, IdentityUserAccountDirectory>();
+        services.AddScoped<AEI.Application.Identity.Ports.IUserAccountProvisioner, IdentityUserAccountProvisioner>();
+        services.AddScoped<AEI.Application.Identity.Ports.IIdentityEmailSender, LoggingIdentityEmailSender>();
 
         // Electoral — repositórios de leitura (bounded context 1).
         services.AddScoped<IProvinceRepository, ProvinceRepository>();
         services.AddScoped<IElectionRepository, ElectionRepository>();
         services.AddScoped<IElectoralResultRepository, ElectoralResultRepository>();
+        services.AddScoped<IPartyRepository, PartyRepository>();
+        services.AddScoped<ICandidacyRepository, CandidacyRepository>();
 
         // Signals — repositórios de leitura (bounded context 2).
         services.AddScoped<ISocialPlatformRepository, SocialPlatformRepository>();
@@ -148,6 +158,16 @@ public static class DependencyInjection
             PartyHistoryRepository>();
         services.AddScoped<AEI.Application.People.Ports.ICoalitionRepository,
             CoalitionRepository>();
+        services.AddScoped<AEI.Application.People.Ports.IMandateRepository,
+            MandateRepository>();
+        services.AddScoped<AEI.Application.People.Ports.IPartyMembershipRepository,
+            PartyMembershipRepository>();
+        services.AddScoped<AEI.Application.People.Ports.IElectionCandidacyRepository,
+            ElectionCandidacyRepository>();
+        services.AddScoped<AEI.Application.People.Ports.IBiographySectionRepository,
+            BiographySectionRepository>();
+        services.AddScoped<AEI.Application.People.Ports.IPoliticalPositionRepository,
+            PoliticalPositionRepository>();
 
         // Timeline — eventos/declarações/propostas/marcos eleitorais.
         services.AddScoped<AEI.Application.Timeline.Ports.IElectionCalendarRepository,

@@ -1,3 +1,4 @@
+using System.Threading.RateLimiting;
 using AEI.Application.Identity;
 using AEI.Api.Services;
 using AEI.BuildingBlocks.Application;
@@ -45,6 +46,33 @@ builder.Services.AddAuthentication(options =>
     });
 
 builder.Services.AddAuthorization();
+
+// Rate limiting (SECURITY_ARCHITECTURE §4): "auth" estrito contra força
+// bruta em login/registo; "public" nas APIs de leitura e Research Desk.
+// Partição por IP; limites configuráveis em RateLimiting:*. Writes admin
+// autenticados não têm política própria — o pipeline CQRS já autoriza.
+var rateLimits = builder.Configuration.GetSection("RateLimiting");
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("auth", httpContext => RateLimitPartition.GetFixedWindowLimiter(
+        httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = rateLimits.GetValue("AuthPermitsPerMinute", 20),
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+    options.AddPolicy("public", httpContext => RateLimitPartition.GetFixedWindowLimiter(
+        httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = rateLimits.GetValue("PublicPermitsPerMinute", 300),
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+});
+
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserContext, HttpCurrentUserContext>();
 builder.Services.AddTransient<AEI.Api.Middleware.GlobalExceptionHandler>();
@@ -71,7 +99,11 @@ if (app.Environment.IsDevelopment())
 app.UseMiddleware<AEI.Api.Middleware.GlobalExceptionHandler>();
 app.UseCors("aei-frontend");
 app.UseAuthentication();
+// ADR-020 (port InfraControl): cookie autenticado só vale enquanto a
+// UserSession estiver activa — revogação/expiração derrubam-na na hora.
+app.UseMiddleware<AEI.Api.Middleware.ActiveSessionMiddleware>();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllers();
 
 app.Run();

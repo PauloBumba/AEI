@@ -48,6 +48,10 @@ public class AeiWebApplicationFactory : WebApplicationFactory<Program>, IAsyncLi
         Environment.SetEnvironmentVariable("AEI__Admin__Email", "admin@aei.test");
         Environment.SetEnvironmentVariable("AEI__Admin__Password", "Admin@123");
         Environment.SetEnvironmentVariable("AEI__Admin__DisplayName", "Administrador AEI");
+        // Limites de rate limiting altos — a suite faz centenas de pedidos
+        // por minuto; os testes dedicados usam factory própria com limites baixos.
+        Environment.SetEnvironmentVariable("RateLimiting__AuthPermitsPerMinute", "100000");
+        Environment.SetEnvironmentVariable("RateLimiting__PublicPermitsPerMinute", "100000");
     }
 
     public new async Task DisposeAsync()
@@ -56,6 +60,8 @@ public class AeiWebApplicationFactory : WebApplicationFactory<Program>, IAsyncLi
         Environment.SetEnvironmentVariable("AEI__Admin__Email", null);
         Environment.SetEnvironmentVariable("AEI__Admin__Password", null);
         Environment.SetEnvironmentVariable("AEI__Admin__DisplayName", null);
+        Environment.SetEnvironmentVariable("RateLimiting__AuthPermitsPerMinute", null);
+        Environment.SetEnvironmentVariable("RateLimiting__PublicPermitsPerMinute", null);
         await _postgres.DisposeAsync();
     }
 }

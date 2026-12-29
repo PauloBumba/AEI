@@ -4,6 +4,7 @@ using AEI.Application.Predictions.Queries;
 using AEI.BuildingBlocks.Application.Response;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace AEI.Api.Controllers.Predictions;
 
@@ -13,6 +14,7 @@ namespace AEI.Api.Controllers.Predictions;
 /// como resultado oficial (DOMAIN_MODEL.md §9, "atenção ≠ intenção de voto").
 /// </summary>
 [Route("api/v1")]
+[EnableRateLimiting("public")]
 public sealed class PredictionsController(IMediator mediator) : BaseController
 {
     [HttpGet("predictions/latest")]

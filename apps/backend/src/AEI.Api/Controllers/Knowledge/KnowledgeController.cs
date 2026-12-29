@@ -4,6 +4,7 @@ using AEI.Application.Knowledge.Queries;
 using AEI.BuildingBlocks.Application.Response;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace AEI.Api.Controllers.Knowledge;
 
@@ -13,6 +14,7 @@ namespace AEI.Api.Controllers.Knowledge;
 /// carrega a fonte que a sustenta.
 /// </summary>
 [Route("api/v1")]
+[EnableRateLimiting("public")]
 public sealed class KnowledgeController(IMediator mediator) : BaseController
 {
     [HttpGet("documents")]

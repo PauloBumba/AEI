@@ -4,6 +4,7 @@ using AEI.Application.Governance.Queries;
 using AEI.BuildingBlocks.Application.Response;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace AEI.Api.Controllers.Governance;
 
@@ -14,6 +15,7 @@ namespace AEI.Api.Controllers.Governance;
 /// estados de publicação e papéis são leitura pública.
 /// </summary>
 [Route("api/v1/governance")]
+[EnableRateLimiting("public")]
 public sealed class GovernanceController(IMediator mediator) : BaseController
 {
     [HttpGet("audit")]

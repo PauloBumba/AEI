@@ -12,6 +12,10 @@ public interface IElectionCalendarRepository
     Task<IReadOnlyList<ElectionTimelineEntry>> GetTimelineEntriesAsync(
         int? electionId = null, int take = 100,
         CancellationToken cancellationToken = default);
+
+    void Add(ElectionCycle cycle);
+    void Add(ElectionRound round);
+    void Add(ElectionTimelineEntry entry);
 }
 
 public interface IPoliticalEventRepository
@@ -20,6 +24,8 @@ public interface IPoliticalEventRepository
         string? entityType = null, string? entityReference = null,
         string? territoryCode = null, int take = 50,
         CancellationToken cancellationToken = default);
+
+    void Add(PoliticalEvent politicalEvent);
 }
 
 public interface IPublicStatementRepository
@@ -27,6 +33,8 @@ public interface IPublicStatementRepository
     Task<IReadOnlyList<PublicStatement>> GetStatementsAsync(
         int? personId = null, int take = 50,
         CancellationToken cancellationToken = default);
+
+    void Add(PublicStatement statement);
 }
 
 public interface IProposalRepository
@@ -34,4 +42,6 @@ public interface IProposalRepository
     Task<IReadOnlyList<Proposal>> GetProposalsAsync(
         int? electionId = null, int? partyId = null, int take = 50,
         CancellationToken cancellationToken = default);
+
+    void Add(Proposal proposal);
 }

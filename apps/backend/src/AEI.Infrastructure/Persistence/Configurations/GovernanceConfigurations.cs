@@ -45,6 +45,44 @@ public class RoleConfiguration : IEntityTypeConfiguration<Role>
     }
 }
 
+public class UserInviteConfiguration : IEntityTypeConfiguration<UserInvite>
+{
+    public void Configure(EntityTypeBuilder<UserInvite> builder)
+    {
+        builder.ToTable("UserInvites");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.Email).IsRequired();
+        builder.Property(x => x.TokenHash).IsRequired();
+        builder.Property(x => x.Status).IsRequired().HasConversion<string>();
+        builder.Property(x => x.ExpiresAt).IsRequired();
+        builder.Property(x => x.CreatedBy).IsRequired();
+        builder.Property(x => x.Notes).HasMaxLength(500);
+
+        builder.HasIndex(x => x.TokenHash).IsUnique();
+        builder.HasIndex(x => new { x.Email, x.Status });
+
+        builder.HasMany(x => x.RoleAssignments)
+            .WithOne()
+            .HasForeignKey(x => x.UserInviteId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class UserInviteRoleConfiguration : IEntityTypeConfiguration<UserInviteRole>
+{
+    public void Configure(EntityTypeBuilder<UserInviteRole> builder)
+    {
+        builder.ToTable("UserInviteRoles");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.UserInviteId).IsRequired();
+        builder.Property(x => x.Role).IsRequired().HasMaxLength(50);
+
+        builder.HasIndex(x => new { x.UserInviteId, x.Role }).IsUnique();
+    }
+}
+
 public class PermissionConfiguration : IEntityTypeConfiguration<Permission>
 {
     public void Configure(EntityTypeBuilder<Permission> builder)

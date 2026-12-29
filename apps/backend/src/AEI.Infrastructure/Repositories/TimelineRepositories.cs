@@ -33,6 +33,10 @@ public class ElectionCalendarRepository(DbContext dbContext) : IElectionCalendar
             .Take(take)
             .ToListAsync(cancellationToken);
     }
+
+    public void Add(ElectionCycle cycle) => dbContext.Set<ElectionCycle>().Add(cycle);
+    public void Add(ElectionRound round) => dbContext.Set<ElectionRound>().Add(round);
+    public void Add(ElectionTimelineEntry entry) => dbContext.Set<ElectionTimelineEntry>().Add(entry);
 }
 
 public class PoliticalEventRepository(DbContext dbContext) : IPoliticalEventRepository
@@ -61,6 +65,9 @@ public class PoliticalEventRepository(DbContext dbContext) : IPoliticalEventRepo
             .Take(take)
             .ToListAsync(cancellationToken);
     }
+
+    public void Add(PoliticalEvent politicalEvent)
+        => dbContext.Set<PoliticalEvent>().Add(politicalEvent);
 }
 
 public class PublicStatementRepository(DbContext dbContext) : IPublicStatementRepository
@@ -84,6 +91,9 @@ public class PublicStatementRepository(DbContext dbContext) : IPublicStatementRe
             .Take(take)
             .ToListAsync(cancellationToken);
     }
+
+    public void Add(PublicStatement statement)
+        => dbContext.Set<PublicStatement>().Add(statement);
 }
 
 public class ProposalRepository(DbContext dbContext) : IProposalRepository
@@ -110,4 +120,7 @@ public class ProposalRepository(DbContext dbContext) : IProposalRepository
             .Take(take)
             .ToListAsync(cancellationToken);
     }
+
+    public void Add(Proposal proposal)
+        => dbContext.Set<Proposal>().Add(proposal);
 }

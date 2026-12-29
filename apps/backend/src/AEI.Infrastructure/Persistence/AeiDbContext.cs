@@ -81,6 +81,9 @@ public class AeiDbContext : IdentityDbContext<AeiUser, IdentityRole<Guid>, Guid>
     public DbSet<PublicationStatusRecord> PublicationStatusRecords => Set<PublicationStatusRecord>();
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<Permission> Permissions => Set<Permission>();
+    public DbSet<UserInvite> UserInvites => Set<UserInvite>();
+    public DbSet<UserInviteRole> UserInviteRoles => Set<UserInviteRole>();
+    public DbSet<UserSession> UserSessions => Set<UserSession>();
 
     // People — núcleo identitário: pessoas, mandatos, vínculos,
     // candidaturas formais, história partidária e coligações (legado).

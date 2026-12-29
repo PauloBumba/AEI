@@ -5,6 +5,7 @@ using AEI.BuildingBlocks.Application.Response;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace AEI.Api.Controllers.Electoral;
 
@@ -13,6 +14,7 @@ namespace AEI.Api.Controllers.Electoral;
 /// Queries CQRS via MediatR; resposta no envelope ApiResponse.
 /// </summary>
 [Route("api/v1/electoral")]
+[EnableRateLimiting("public")]
 public sealed class ElectoralController(IMediator mediator) : BaseController
 {
     [HttpGet("provinces")]

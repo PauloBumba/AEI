@@ -46,6 +46,9 @@ public interface ISourceClaimRepository
         string? verificationStatus = null,
         int take = 50,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Claim existe? — validação de FK nos writes de Timeline.</summary>
+    Task<bool> ExistsAsync(int id, CancellationToken cancellationToken = default);
 }
 
 public interface IExtractionRepository

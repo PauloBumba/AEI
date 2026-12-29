@@ -5,6 +5,7 @@ using AEI.BuildingBlocks.Application.Response;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace AEI.Api.Controllers.Research;
 
@@ -15,6 +16,7 @@ namespace AEI.Api.Controllers.Research;
 /// como não verificada.
 /// </summary>
 [Route("api/v1/research")]
+[EnableRateLimiting("public")]
 public sealed class ResearchController(IMediator mediator) : BaseController
 {
     [AllowAnonymous]

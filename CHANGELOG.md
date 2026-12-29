@@ -3,6 +3,65 @@
 Todas as alterações notáveis do projeto AEI são documentadas aqui.
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/).
 
+### Changed (Frontend — reescrita visual completa do portal aei-web: grandeza editorial, 2026-12-28)
+- **Directiva**: crítica do utilizador ("layout merda, cores merda, gráficos merda, header merda, letras merda, tudo slop de IA") → recriação da linguagem visual com pesquisa de referência (SPIEGEL, FT Visual Vocabulary, Swiss Abstimmungsdashboard, BBC Elections, prémios IIB) — manutenção da direcção dark+dourado aprovada, mas com **ouro disciplinado como sinal, nunca como textura**.
+- **Tipografia editorial** — nova fonte de display **Fraunces Variable** (`@fontsource-variable/fraunces`, eixos wght 100–900) para h1/h2/h3, `.aei-display`, `.aei-pagehead h1`, `.aei-stat-value`, títulos de painel, marca e anos; corpo passa a Inter a **15.6px** (era 14.4px) com escala reajustada (`--aei-fs-h1: 1.75rem`, `h2: 1.3rem`, `h3: 1.05rem`, `sm: 0.875rem`); **piso tipográfico 0.75rem em todo o portal** — varrimento programático de 143 ocorrências inline abaixo do piso (0.62–0.74rem) nas 21 páginas/componentes.
+- **Cor disciplinada** (Colour=Signal) — kickers deixa de ser dourados (texto `--aei-muted`, só o filete é ouro); removidos glow dourado do `.aei-pagehead`, sheen do `.aei-panel`, motto dourado do rodapé, ícones coloridos aleatórios dos KPIs (marcador de ouro único) e acentos dourados em cartões/links de acção (`.aei-link` branco → ouro só no hover); mantidos como sinal: nav activa, `.pct`, takeaways, chips activos, timeline, selo, botões primários, séries principais de gráfico. Superfícies aprofundadas (`#05070a`/`#0b0e14`/`#131822`) com contraste de plano real.
+- **Header reconstruído** (`Layout.tsx`) — uma fila, marca com wordmark Fraunces, nav **sem ícones** e sem uppercase minúsculo (0.875rem, `weight 550`), indicador activo = **ouro + filete único** (eliminado o pill duplo); rodapé com marca serifada, motto neutro e links a 0.9rem.
+- **Hero** — `.aei-display` a `clamp(2.5rem, 5.2vw, 4rem)` Fraunces 540, padding ampliado, herostrip/kbd/legenda sem ouro decorativo; banda escura mantida em ambos os temas (tokens `.aei-heroband` reafirmados).
+- **Componentes** — painéis `radius 10` sem sheen com mais respiro (`padding 1.4/1.5rem`), `.aei-state` **sólido** (deixou de ser `dashed` "inacabado"), tabelas com `thead` 0.75rem `muted` e células 0.9rem, chips de contorno com hover dourado, cartões sem lift mas com seta a ouro no hover, anos e estatísticas serifados; `theme.ts` (`micro` 0.75rem, `card/panelDark` radius 10).
+- **Gráficos** — séries: **1.º lugar ouro + 2.º lugar azul** (era azul+verde genérico), barras de ranking/partidos a ouro, ticks e legendas a 12px, labels de valor a 11px, donut de cenários ouro/azul/cinza; KPIs sem tons coloridos por ícone.
+- **Verificação** — `npm run build` ✓ · `oxlint` ✓ · **QA portal 36/36** · **QA admin 41/41** · lint visual programático 18 rotas **ALL CLEAN** (overflow, clip, h1 único, contraste ≥3.0, `.pct` dourado) · contraste medido: nav activa 5.32:1 (claro) / 10.99:1 (escuro), h1 15.5:1, deck 8.0:1 · tema escuro por omissão confirmado (`data-theme=dark`) e tema claro verificado.
+
+### Added (Backend — write-side People + Timeline, 2026-12-28)
+- **People write-side** (`/api/v1`, POSTs em `PeopleController`, Admin|Operator + `IAuditableRequest` + invalidação `people`) — desbloqueia `/admin/pessoas`/`/admin/partidos`:
+  - `POST /people` — `RegisterPersonCommand`: nome obrigatório, slug único CI→409, `birthDate` não futura; Person ≠ Candidacy ≠ cargo
+  - `POST /people/{id}/mandates` — cargo+período; pessoa/eleição/unidade territorial validadas (404), `endedAt ≥ startedAt`
+  - `POST /people/{id}/memberships` — vínculo temporal pessoa↔partido
+  - `POST /people/{id}/candidacies` — candidatura formal; status ∈ `registered|approved|rejected|elected|withdrawn`; partido/coligação validados
+  - `POST /people/{id}/biography` + `POST /people/{id}/positions` — secções biográficas e posições políticas datadas com fonte
+  - `POST /parties/{id}/history` — `founded|fusion|split|rename|dissolved` com **fonte obrigatória**
+  - `POST /coalitions` — coligação + membros na mesma UoW (fixup EF atribui `CoalitionId` real — mesmo padrão `Document.Versions`)
+- **Timeline write-side** (`TimelineController`, Admin|Operator + auditado + invalidação `timeline`) — desbloqueia `/admin/acontecimentos`/`/admin/eleicoes`/`/admin/claims`:
+  - `POST /elections/cycles` — ciclo com `startYear ≤ endYear`
+  - `POST /elections/rounds` + `POST /elections/timeline` — rondas (number ≥ 1) e marcos oficiais datados; eleição → 404
+  - `POST /events` — acontecimento datado com fonte + `territoryCode` validado; `links[]` (`entityType`/`entityReference`/`role`) entram via `EntityLinks` — fixup atribui `EventId` real
+  - `POST /statements` — declaração ligada a pessoa/candidatura/fonte (todas validadas → 404)
+  - `POST /proposals` — proposta ligada a candidatura/partido/eleição; `sourceClaimIds[]` validados contra `SourceClaim` (proveniência obrigatória) — fixup atribui `ProposalId` real
+- **Ports** — `IPersonRepository` +`Exists/Add`; novos `IMandate/IPartyMembership/IElectionCandidacy/IBiographySection/IPoliticalPosition` write ports; `ICoalitionRepository.FindByIdAsync`; `IElectionRepository.ExistsAsync`, `IPartyRepository.ExistsAsync`, `ICandidacyRepository.ExistsAsync`; `ISourceClaimRepository.ExistsAsync`; todos os repos registados no DI.
+- **Fix de infra de testes** — suite passa a correr **sem paralelização** (`CollectionBehavior(DisableTestParallelization)`): as fixtures partilhada e de rate-limit passam a connection string à app via env vars de processo — com colecções paralelas uma lia a env da outra (contentor errado ou variável já limpa → `DefaultConnection not found`). A factory de rate-limit agora define/limpa as suas próprias env vars em `InitializeAsync`/`DisposeAsync`.
+- **Testes** — +7 (`PeopleCommandTests` 4 + `TimelineCommandTests` 3): fluxos completos com fixup de FKs provado em BD, todos os erros (404/400/409), 401 anónimo/Viewer, `Operator` ok. **Total: 188/188.**
+
+### Added (Backend — sessões de utilizador + refresh token + auto-serviço, 2026-12-28)
+- **`UserSession`** (Domain/Entities, port do InfraControl ADR-018/020) — cada login cria sessão com refresh token (só o **SHA-256 hex** persiste, índice único) e dois prazos: **deslizante** estica a cada refresh, **absoluto** é o teto que o deslizante nunca ultrapassa (correcção semântica: no original o cap era verificado ao contrário). Domain events `UserSessionStarted/Refreshed/Revoked` → Outbox na mesma transação.
+- **`POST /api/v1/auth/refresh`** — roda o refresh token (**uso único**: o hash é substituído, replay → 401), estica `ExpiresAt` até ao teto, re-emite o cookie; rate limit `auth`.
+- **`POST /api/v1/auth/logout`** — revoga a sessão do refresh token (body) ou a sessão actual (sid do cookie); cookie morre junto.
+- **`PUT /api/v1/auth/profile`** — autoedição do `displayName`; cookie re-emitido com a claim actualizada preservando `sessionId`.
+- **`GET /api/v1/auth/me`** — agora devolve `sessionId`.
+- **`/api/v1/auth/sessions`** (`SessionsController`, qualquer role autenticada gere as PRÓPRIAS): `GET` lista (actual marcada), `GET/{id}`, `DELETE/{id}` (actual → sign-out junto), `DELETE/others` ("sair de todos os outros"); sid alheio/inexistente → mesmo 404 (sem oráculo).
+- **`ActiveSessionMiddleware`** — depois do `UseAuthentication`: cookie autenticado só vale enquanto a `UserSession` estiver activa (claim `sessionId`, verificada via `IActiveSessionReader` — cache `CheckInterval` 30s → banco). Revogada/expirada/sem sid → sign-out + 401 **na hora**. `ISessionService`/`IActiveSessionReader`/`SessionService`/`ActiveSessionReader` em Infrastructure; revogação grava o check `Revoked` no cache (a "segunda escrita" do ADR-020).
+- **Suspensão admin passa a revogar TODAS as sessões** do utilizador (`SuspendUserCommand` → `ISessionService.RevokeAllAsync`) — antes o cookie do suspenso sobrevivia até ao `ExpireTimeSpan`.
+- **Config** — `Identity:Session` em appsettings (`SlidingLifetime` 12h, `AbsoluteLifetime` 30d, `CheckInterval` 30s).
+- **Testes** — +9 (`SessionIntegrationTests`): login→refreshToken+sessionId, rotação com replay→401, refresh inválido→401, logout por token revoga só essa sessão, list/revoke-others mantém actual, revoke actual mata cookie, sid alheio→404, profile actualiza `/me`, suspensão revoga sessão viva na hora. **Total: 181/181.**
+
+### Added (Backend — convites replicados do InfraControl + gestão de contas admin + rate limiting, 2026-12-28)
+- **Registo anónimo eliminado** (SECURITY_ARCHITECTURE §2 / ADMIN_PANEL_SPEC §4.5) — `POST /api/v1/auth/register` **removido**; contas só nascem via convite em **dois passos** replicando o padrão InfraControl (`Invitation`/`InvitationRole`): `accept` → `activate` (só este define password e activa a conta).
+- **`UserInvite` reescrito** (Governance) — máquina de estados `Pending → Accepted → Activated | Rejected | Expired | Cancelled` (`InviteStatus` + `UserInviteRole` join multi-role); token base64url 32 bytes, só o **SHA-256 hex lowercase** persiste (`FixedTimeEquals` na comparação); `expiresInDays` clamp 1–30; URL de aceite `{Identity:PublicBaseUrl}/invitations/{id}?token={token}`; e-mail enviado **antes** do persist (sem convites órfãos pendentes).
+- **Endpoints públicos** (`InvitationsController`, `/api/v1/invites`, `AllowAnonymous` + rate limit `public`):
+  - `GET /{id}?token=` — preview (email/masked roles/estado)
+  - `POST /{id}/accept` — valida token+e-mail, provisiona conta **inactiva** (`ProvisionInactiveAccountAsync`) → `accepted`
+  - `POST /{id}/activate` — `password`+`displayName`, define password e activa → `activated`
+  - `POST /{id}/reject` — rejeição terminal
+- **`/api/v1/users`** (`AdminUsersController`, tudo **Admin** + `IAuditableRequest`):
+  - `GET /users` — contas (sem password hash); `POST/GET /users/invites`; `PUT /users/invites/{id}/roles` (só pending, replace físico); `POST /users/invites/{id}/rotate-token` (rotação mata o token antigo); `POST /users/invites/{id}/cancel` (era `revoke`); `POST /users/{id}/suspend|reactivate` (lockout Identity; self-suspend e último-admin → 409)
+- **Ports/infra** — `IUserInviteRepository` (inclui `RoleAssignments`), `IUserAccountDirectory`, `IUserAccountProvisioner` (`ProvisionInactiveAccountAsync` + `SetPasswordAndActivateAsync`), `IIdentityEmailSender` (logging — SMTP pendente); `IdentityAuthenticationService` reduzido a login-only.
+- **Rate limiting** (SECURITY_ARCHITECTURE §4) — `AddRateLimiter`, partição por IP, janela fixa 1min, 429:
+  - política **`auth`** (20/min) em `POST /auth/login`
+  - política **`public`** (300/min) nos controllers de leitura/pesquisa + `/api/v1/invites`
+  - configurável em `RateLimiting:*` (appsettings.json)
+- **Testes** — 172/172: `AuthenticationIntegrationTests` reescritos para o fluxo de convite (preview/accept/activate/reject, activate-antes-de-accept→409, token errado→401, preview token errado→404); `AdminUserManagementTests` +8 (ciclo de vida completo, multi-role, SetRoles→role aplicada na activação, RotateToken→token antigo morre, cancel→409, suspend/reactivate, self/unknown, 401 anónimo/Viewer, validações 400/409); `RateLimitIntegrationTests` (factory dedicada, limites 3/4 → 429 exacto).
+- **Notas de implementação** — schema `UserInvite`/`UserInviteRole` mudou (`EnsureCreated` → BD de dev recriar); roles do convite normalizadas via `InviteRules.NormalizeRoles` (Admin|Operator|Viewer, dedup, obrigatório); `RegisterUserRequest`/`RegisterAsync` eliminados.
+
 ### Changed (Frontend — redesign editorial das páginas interiores do portal aei-web, 2026-12-27)
 - **Sistema unificado em todas as rotas públicas** — o craft da home (2.ª ronda) estendeu-se às 19 páginas do portal, sem inventar rotas nem dados e mantendo verbatim os estados honestos §6.1 ("Sem dados carregados", "atenção ≠ intenção de voto"):
   - **`Layout.tsx`** — cabeçalho com bloco de marca + motivo "OBSERVATÓRIO · SABER · MEDIR · PREVER", nav com indicador dourado (`.aei-nav-link.active`), botão de tema com `aria-label`; **rodapé institucional** em 3 colunas (marca+motto+disclaimer de honestidade, Explorar, Inteligência+Transparência) com barra inferior (data + estado da API).

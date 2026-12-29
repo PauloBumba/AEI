@@ -4,6 +4,7 @@ using AEI.Application.Signals.Queries;
 using AEI.BuildingBlocks.Application.Response;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace AEI.Api.Controllers.Signals;
 
@@ -13,6 +14,7 @@ namespace AEI.Api.Controllers.Signals;
 /// sinais, nunca intenção de voto (DOMAIN_MODEL.md §9).
 /// </summary>
 [Route("api/v1/signals")]
+[EnableRateLimiting("public")]
 public sealed class SignalsController(IMediator mediator) : BaseController
 {
     [HttpGet("platforms")]

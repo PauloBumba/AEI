@@ -10,6 +10,21 @@ public interface IProvinceRepository
 public interface IElectionRepository
 {
     Task<IReadOnlyList<Election>> GetAllAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Eleição existe? — validação de FK nos writes de People/Timeline.</summary>
+    Task<bool> ExistsAsync(int id, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Partidos — referência para vínculos e validação de FK.</summary>
+public interface IPartyRepository
+{
+    Task<bool> ExistsAsync(int id, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Candidaturas de boletim (tabela Candidates) — referência para propostas/declarações.</summary>
+public interface ICandidacyRepository
+{
+    Task<bool> ExistsAsync(int id, CancellationToken cancellationToken = default);
 }
 
 public interface IElectoralResultRepository
