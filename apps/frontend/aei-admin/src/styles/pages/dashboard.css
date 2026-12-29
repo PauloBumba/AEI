@@ -1,0 +1,506 @@
+/* ============================================================
+   DASHBOARD — visual estilo UniFi (F40-T001)
+
+   Tokens `--uni-*` em tudo: o tema claro/escuro vira sozinho via
+   `[data-theme="dark"]` em styles.css. Nada de hex fixo aqui — o
+   DashboardPage antigo vivia de estilos inline (`#fff`, `#e5e7eb`,
+   `#f9fafb`) e quebrava no dark; esta folha é a substituta.
+
+   Escopo: classes `uni-dash-*` usadas pela DashboardPage e pelos
+   componentes HealthBar / DeviceHealthCard.
+   ============================================================ */
+
+.uni-dash-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ---------- HealthBar (dots de estado por domínio) ---------- */
+
+.uni-dash-health {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.uni-dash-health-item {
+  flex: 1 1 140px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--uni-surface);
+  border: 1px solid var(--uni-border);
+  border-radius: 8px;
+  min-width: 0;
+}
+
+.uni-dash-health-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.uni-dash-health-dot.is-ok {
+  background: var(--uni-green);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--uni-green) 22%, transparent);
+}
+
+.uni-dash-health-dot.is-warning {
+  background: var(--uni-yellow);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--uni-yellow) 22%, transparent);
+}
+
+.uni-dash-health-dot.is-critical {
+  background: var(--uni-red);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--uni-red) 22%, transparent);
+}
+
+.uni-dash-health-dot.is-unknown {
+  background: var(--uni-text-muted);
+  opacity: 0.6;
+}
+
+.uni-dash-health-text {
+  min-width: 0;
+}
+
+.uni-dash-health-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--uni-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.uni-dash-health-status {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--uni-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.uni-dash-health-detail {
+  font-size: 10px;
+  color: var(--uni-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- DeviceHealthCard (KPI clicável) ---------- */
+
+.uni-dash-stat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--uni-surface);
+  border: 1px solid var(--uni-border);
+  border-radius: 8px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+button.uni-dash-stat {
+  cursor: pointer;
+}
+
+.uni-dash-stat:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--uni-text) 8%, transparent);
+  border-color: var(--uni-accent);
+}
+
+.uni-dash-stat-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+  background: var(--uni-chip-blue-bg);
+  color: var(--uni-accent);
+}
+
+.uni-dash-stat-icon.is-warning {
+  background: var(--uni-chip-yellow-bg);
+  color: var(--uni-yellow);
+}
+
+.uni-dash-stat-icon.is-critical {
+  background: var(--uni-chip-red-bg);
+  color: var(--uni-red);
+}
+
+.uni-dash-stat-icon.is-purple {
+  background: var(--uni-chip-purple-bg);
+  color: #8b5cf6;
+}
+
+.uni-dash-stat-icon.is-green {
+  background: var(--uni-chip-green-bg);
+  color: var(--uni-green);
+}
+
+.uni-dash-stat-text {
+  min-width: 0;
+}
+
+.uni-dash-stat-label {
+  display: block;
+  font-size: 10px;
+  color: var(--uni-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.uni-dash-stat-value {
+  display: block;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--uni-text);
+}
+
+.uni-dash-stat-sub {
+  display: block;
+  font-size: 10px;
+  color: var(--uni-text-muted);
+}
+
+.uni-dash-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+/* ---------- grids de painéis ---------- */
+
+/* Layout duas colunas estilo UniFi (F40-T002): conteúdo principal
+   (incidentes/dispositivos/clientes) × lateral de ação (alertas,
+   tarefas/eventos). Em telas estreitas a lateral desce abaixo. */
+.uni-dash-layout {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.uni-dash-main,
+.uni-dash-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+@media (max-width: 1100px) {
+  .uni-dash-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.uni-dash-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.uni-dash-grid-3 {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 1100px) {
+  .uni-dash-grid-3 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .uni-dash-grid-2,
+  .uni-dash-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- linhas de lista (incidentes, clientes, dispositivos…) ---------- */
+
+.uni-dash-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--uni-divider);
+  background: var(--uni-field-bg);
+  min-width: 0;
+}
+
+.uni-dash-row-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.uni-dash-row-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--uni-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.uni-dash-row-sub {
+  font-size: 10px;
+  color: var(--uni-text-muted);
+}
+
+/* ---------- alerta (borda lateral por severidade) ---------- */
+
+.uni-dash-alert {
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--uni-divider);
+  border-left: 3px solid var(--uni-yellow);
+}
+
+.uni-dash-alert.is-critical {
+  border-left-color: var(--uni-red);
+}
+
+.uni-dash-alert-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--uni-text);
+}
+
+.uni-dash-alert-title i {
+  font-size: 11px;
+  color: var(--uni-yellow);
+}
+
+.uni-dash-alert.is-critical .uni-dash-alert-title i {
+  color: var(--uni-red);
+}
+
+.uni-dash-alert-message {
+  font-size: 11px;
+  color: var(--uni-text-secondary);
+}
+
+/* ---------- eventos de auditoria ---------- */
+
+.uni-dash-event {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--uni-divider);
+  color: var(--uni-text);
+}
+
+.uni-dash-event:last-child {
+  border-bottom: none;
+}
+
+.uni-dash-event-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--uni-green);
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+
+.uni-dash-event-dot.is-failed {
+  background: var(--uni-red);
+}
+
+.uni-dash-event-body {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.uni-dash-event-resource {
+  font-size: 10px;
+  color: var(--uni-text-muted);
+}
+
+.uni-dash-event-time {
+  font-size: 10px;
+  color: var(--uni-text-muted);
+  white-space: nowrap;
+}
+
+/* ---------- diversos ---------- */
+
+.uni-dash-view-all {
+  font-size: 12px;
+  color: var(--uni-accent);
+  font-weight: 500;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.uni-dash-view-all:hover {
+  color: var(--uni-accent-hover);
+  text-decoration: underline;
+}
+
+.uni-dash-empty {
+  font-size: 12px;
+  color: var(--uni-text-muted);
+  text-align: center;
+  padding: 12px;
+}
+
+.uni-dash-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.uni-dash-invite-count {
+  margin-left: 8px;
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: var(--uni-chip-yellow-bg);
+  color: var(--uni-yellow);
+  vertical-align: middle;
+}
+
+.uni-dash-invite {
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--uni-divider);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.uni-dash-invite-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* ---------- chips de estado/severidade (vars p/ dark mode) ---------- */
+
+.uni-dash-chip-open {
+  background: var(--uni-chip-blue-bg);
+  color: var(--uni-accent);
+}
+
+.uni-dash-chip-inprogress {
+  background: var(--uni-chip-green-bg);
+  color: var(--uni-green);
+}
+
+.uni-dash-chip-waiting,
+.uni-dash-chip-closed {
+  background: var(--uni-chip-blue-bg);
+  color: var(--uni-text-secondary);
+}
+
+.uni-dash-chip-blocked,
+.uni-dash-chip-critical {
+  background: var(--uni-chip-red-bg);
+  color: var(--uni-red);
+}
+
+.uni-dash-chip-resolved,
+.uni-dash-chip-low {
+  background: var(--uni-chip-green-bg);
+  color: var(--uni-green);
+}
+
+.uni-dash-chip-cancelled {
+  background: var(--uni-chip-blue-bg);
+  color: var(--uni-text-muted);
+}
+
+.uni-dash-chip-high {
+  background: var(--uni-chip-yellow-bg);
+  color: #ea580c;
+}
+
+.uni-dash-chip-medium {
+  background: var(--uni-chip-yellow-bg);
+  color: var(--uni-yellow);
+}
+
+.uni-dash-chip-neutral {
+  background: var(--uni-chip-blue-bg);
+  color: var(--uni-text-secondary);
+}
+
+[data-theme="dark"] .uni-dash-chip-high {
+  color: #fb923c;
+}
+
+/* ============ F54 — dashboard UniFi-style ============ */
+.uni-dash-view-all { text-decoration: none; }
+
+/* Seletor de período dos gráficos */
+.uni-dash-periods { display: inline-flex; gap: 2px; background: var(--uni-field-bg, #f1f5f9); border: 1px solid var(--uni-border); border-radius: 6px; padding: 2px; }
+.uni-dash-period { border: 0; background: transparent; padding: 3px 10px; font-size: 11px; font-weight: 600; color: var(--uni-text-secondary, #64748b); border-radius: 4px; cursor: pointer; }
+.uni-dash-period.active { background: var(--uni-accent, #3b82f6); color: #fff; }
+.uni-dash-period:hover:not(.active) { background: rgba(59,130,246,0.08); }
+
+/* Faixa de status da frota */
+.uni-dash-fleet-stats { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; }
+.uni-dash-fleet-kpi { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 84px; padding: 8px 10px; border: 1px solid var(--uni-border); border-radius: 8px; text-decoration: none; color: inherit; transition: border-color .12s; }
+.uni-dash-fleet-kpi:hover { border-color: var(--uni-accent); }
+.uni-dash-fleet-value { font-size: 18px; font-weight: 700; color: var(--uni-text-primary, #0f172a); }
+.uni-dash-fleet-label { font-size: 10px; color: var(--uni-text-secondary, #64748b); text-align: center; }
+.uni-dash-fleet-types { margin: 0; padding: 0 16px 12px; font-size: 11px; color: var(--uni-text-secondary, #64748b); }
+
+/* Gráficos */
+.uni-dash-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px 16px 16px; }
+@media (max-width: 900px) { .uni-dash-charts { grid-template-columns: 1fr; } }
+.uni-dash-chart-card { border: 1px solid var(--uni-border); border-radius: 8px; padding: 10px 12px; }
+.uni-dash-chart-title { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--uni-text-secondary, #64748b); }
+.uni-dash-zmetric-controls { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.uni-dash-select { padding: 5px 8px; font-size: 12px; border: 1px solid var(--uni-border); border-radius: 6px; background: var(--uni-field-bg, #fff); color: var(--uni-text-primary, #0f172a); max-width: 100%; }
+
+/* Topologia embutida */
+.uni-dash-topology-map { height: 320px; overflow: auto; }
+.uni-dash-topology-map > * { height: 100%; }
+
+/* Resumo UniFi */
+.uni-dash-unifi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; padding: 12px 16px 16px; }
+.uni-dash-unifi-grid > div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px; border: 1px solid var(--uni-border); border-radius: 8px; }
+.uni-dash-unifi-grid strong { font-size: 16px; }
+.uni-dash-unifi-grid span { font-size: 10px; color: var(--uni-text-secondary, #64748b); }
+
+/* Central de eventos */
+.uni-dash-events { list-style: none; margin: 0; padding: 4px 0; display: flex; flex-direction: column; }
+.uni-dash-event { display: flex; align-items: flex-start; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--uni-divider, #f1f5f9); }
+.uni-dash-event:last-child { border-bottom: 0; }
+.uni-dash-event-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+.uni-dash-event-title { font-size: 12px; font-weight: 500; color: var(--uni-text-primary, #0f172a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.uni-dash-event-meta { font-size: 10px; color: var(--uni-text-secondary, #64748b); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

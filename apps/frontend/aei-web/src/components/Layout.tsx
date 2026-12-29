@@ -1,83 +1,184 @@
+import { useEffect, useState } from "react";
 import { NavLink, Link, Outlet } from "react-router-dom";
-import { L, microL, today } from "../theme";
+import { L, microL, today, api } from "../theme";
+import BuscaGlobal from "./BuscaGlobal";
 
 const NAV = [
-  { to: "/", label: "Início", end: true },
-  { to: "/eleicoes", label: "Eleições" },
-  { to: "/geografia", label: "Províncias" },
-  { to: "/2027/sinais", label: "Redes sociais" },
-  { to: "/indicadores", label: "Análises" },
-  { to: "/metodologia", label: "Metodologia" },
+  { to: "/", label: "Início", icon: "pi pi-home", end: true },
+  { to: "/eleicoes", label: "Eleições", icon: "pi pi-calendar" },
+  { to: "/geografia", label: "Províncias", icon: "pi pi-map" },
+  { to: "/2027/sinais", label: "Redes Sociais", icon: "pi pi-globe" },
+  { to: "/indicadores", label: "Análises", icon: "pi pi-chart-bar" },
+  { to: "/research", label: "Pesquisa", icon: "pi pi-search" },
+  { to: "/previsoes", label: "Previsões", icon: "pi pi-chart-line" },
+  { to: "/documentos", label: "Relatórios", icon: "pi pi-file" },
+  { to: "/sobre", label: "Sobre", icon: "pi pi-info-circle" },
 ];
 
-const FOOTER_LINKS = [
-  { to: "/historia", label: "História" },
-  { to: "/resultados", label: "Resultados" },
-  { to: "/2027", label: "Ciclo 2027" },
-  { to: "/pesquisas", label: "Pesquisas" },
-  { to: "/previsoes", label: "Previsões" },
-  { to: "/documentos", label: "Documentos" },
-  { to: "/fontes", label: "Fontes" },
-  { to: "/research", label: "Research Desk" },
-  { to: "/sobre", label: "Sobre" },
+const FOOTER_COL1 = [
+  { to: "/historia", label: "História eleitoral" },
+  { to: "/eleicoes", label: "Eleições e ciclos" },
+  { to: "/resultados", label: "Resultados oficiais" },
+  { to: "/partidos", label: "Partidos" },
+  { to: "/candidatos", label: "Candidatos" },
+  { to: "/geografia", label: "Províncias e território" },
 ];
+const FOOTER_COL2 = [
+  { to: "/indicadores", label: "Análises e indicadores" },
+  { to: "/pesquisas", label: "Pesquisas e sondagens" },
+  { to: "/previsoes", label: "Previsões e cenários" },
+  { to: "/2027", label: "Ciclo eleitoral 2027" },
+  { to: "/research", label: "AI Research Desk" },
+  { to: "/documentos", label: "Documentos e relatórios" },
+];
+const FOOTER_COL3 = [
+  { to: "/sobre", label: "Sobre o AEI" },
+  { to: "/metodologia", label: "Metodologia" },
+  { to: "/fontes", label: "Fontes e limitações" },
+  { to: "/acontecimentos", label: "Acontecimentos" },
+  { to: "/2027/sinais", label: "Sinais de atenção" },
+];
+
+type Theme = "dark" | "light";
 
 export default function Layout() {
+  const [theme, setTheme] = useState<Theme>(() => {
+    const q = new URLSearchParams(window.location.search).get("theme");
+    if (q === "light" || q === "dark") return q;
+    return localStorage.getItem("aei-theme") === "light" ? "light" : "dark";
+  });
+  const [apiOk, setApiOk] = useState<boolean | null>(null);
+  const [navOpen, setNavOpen] = useState(false);
+  const closeNav = () => setNavOpen(false);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("aei-theme", theme);
+  }, [theme]);
+
+  useEffect(() => {
+    let alive = true;
+    api<{ status: string }>("/api/status").then((s) => { if (alive) setApiOk(s?.status === "ok"); });
+    return () => { alive = false; };
+  }, []);
+
   return (
-    <div style={{ fontFamily: "'Inter', system-ui, sans-serif", background: L.bg, color: L.text, minHeight: "100vh" }}>
+    <div style={{ fontFamily: "'Inter', system-ui, sans-serif", background: "var(--aei-page)", color: L.text, minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+      <a href="#conteudo" className="aei-skip">Saltar para o conteúdo</a>
       <header style={{
-        display: "flex", alignItems: "center", justifyContent: "space-between",
-        gap: "0.8rem 1.5rem", flexWrap: "wrap",
-        padding: "0.75rem 1.5rem", borderBottom: `1px solid ${L.border}`,
-        position: "sticky", top: 0, background: "rgba(255,255,255,0.94)",
+        borderBottom: "1px solid var(--aei-border)",
+        position: "sticky", top: 0, background: "color-mix(in srgb, var(--aei-bg) 92%, transparent)",
         backdropFilter: "blur(12px)", zIndex: 10,
       }}>
-        <Link to="/" style={{ display: "flex", alignItems: "center", gap: "0.7rem", textDecoration: "none", color: L.text }}>
-          <div style={{
-            width: 34, height: 34, borderRadius: 8, background: L.blue,
-            display: "grid", placeItems: "center", fontWeight: 800, fontSize: "0.72rem",
-            color: "#FFFFFF", letterSpacing: "0.04em",
-          }}>AEI</div>
-          <div>
-            <div style={{ fontWeight: 700, fontSize: "0.9rem", lineHeight: 1.2 }}>Angola Election Intelligence</div>
-            <div style={{ ...microL, color: L.faint, letterSpacing: "0.06em" }}>
-              Observatório de dados e inteligência eleitoral de Angola
-            </div>
+        <div className="flex flex-wrap align-items-center justify-content-between gap-2"
+          style={{ padding: "0.65rem 1.5rem", maxWidth: 1280, margin: "0 auto", position: "relative" }}>
+          <Link to="/" className="flex align-items-center gap-2.5" style={{ textDecoration: "none", color: L.text }}>
+            <span aria-hidden style={{
+              width: 38, height: 38, borderRadius: 10, flex: "none",
+              background: "linear-gradient(135deg, #e8b93e, #b8860b)",
+              display: "grid", placeItems: "center", fontWeight: 800, fontSize: "0.78rem",
+              color: "#1a1405", letterSpacing: "0.05em",
+              boxShadow: "0 6px 18px rgba(232,185,62,0.25)",
+            }}>AEI</span>
+            <span>
+              <span style={{ display: "block", fontWeight: 760, fontSize: "0.95rem", lineHeight: 1.15, letterSpacing: "-0.015em" }}>
+                Angola Election Intelligence
+              </span>
+              <span style={{ ...microL, color: L.faint, letterSpacing: "0.08em", fontSize: "0.6rem" }}>
+                OBSERVATÓRIO · SABER · MEDIR · PREVER
+              </span>
+            </span>
+          </Link>
+
+          <div className="flex align-items-center gap-2">
+            <button
+              type="button"
+              className="aei-nav-toggle"
+              aria-expanded={navOpen}
+              aria-controls="nav-principal"
+              aria-label={navOpen ? "Fechar menu de navegação" : "Abrir menu de navegação"}
+              onClick={() => setNavOpen(!navOpen)}
+            >
+              <i className={navOpen ? "pi pi-times" : "pi pi-bars"} aria-hidden />
+            </button>
+
+            <nav id="nav-principal" aria-label="Navegação principal" className="aei-nav-panel" data-open={navOpen}>
+              {NAV.map((n) => (
+                <NavLink key={n.to} to={n.to} end={n.end} onClick={closeNav} className={({ isActive }) => isActive ? "aei-nav-link active" : "aei-nav-link"}>
+                  <i className={n.icon} style={{ fontSize: "0.9rem" }} aria-hidden />
+                  {n.label}
+                </NavLink>
+              ))}
+            </nav>
+
+            <BuscaGlobal />
+
+            <button
+              type="button"
+              className="aei-iconbtn"
+              aria-label={theme === "dark" ? "Mudar para tema claro" : "Mudar para tema escuro"}
+              title={theme === "dark" ? "Tema claro" : "Tema escuro"}
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            >
+              <i className={theme === "dark" ? "pi pi-sun" : "pi pi-moon"} aria-hidden />
+            </button>
           </div>
-        </Link>
-        <nav aria-label="Navegação principal" style={{ display: "flex", gap: "0.2rem", flexWrap: "wrap" }}>
-          {NAV.map(n => (
-            <NavLink key={n.to} to={n.to} end={n.end} style={({ isActive }) => ({
-              ...microL, padding: "0.45rem 0.75rem", borderRadius: 8, textDecoration: "none",
-              color: isActive ? L.blue : L.muted,
-              background: isActive ? L.blueSoft : "transparent",
-            })}>{n.label}</NavLink>
-          ))}
-        </nav>
+        </div>
       </header>
 
-      <Outlet />
+      <div id="conteudo" tabIndex={-1} style={{ flex: "1 0 auto", display: "flex", flexDirection: "column" }}>
+        <Outlet />
+      </div>
 
-      <footer style={{
-        borderTop: `1px solid ${L.border}`, background: L.surface,
-        padding: "1.8rem 1.5rem 2.2rem", color: L.muted,
-      }}>
-        <div style={{ maxWidth: 1180, margin: "0 auto" }}>
-          <nav aria-label="Secundária" style={{ display: "flex", gap: "0.4rem 1.2rem", flexWrap: "wrap", marginBottom: "1rem" }}>
-            {FOOTER_LINKS.map(n => (
-              <Link key={n.to} to={n.to} style={{
-                ...microL, color: L.muted, textDecoration: "none",
-              }}>{n.label}</Link>
-            ))}
+      <footer className="aei-footer">
+        <div className="aei-footer-grid">
+          <div>
+            <div className="flex align-items-center gap-2.5">
+              <span aria-hidden style={{
+                width: 36, height: 36, borderRadius: 9, flex: "none",
+                background: "linear-gradient(135deg, #e8b93e, #b8860b)",
+                display: "grid", placeItems: "center", fontWeight: 800, fontSize: "0.74rem",
+                color: "#1a1405", letterSpacing: "0.05em",
+              }}>AEI</span>
+              <div>
+                <div className="aei-footer-brand-name">Angola Election Intelligence</div>
+                <div className="aei-footer-motto">SABER · MEDIR · PREVER</div>
+              </div>
+            </div>
+            <p style={{ fontSize: "0.8rem", lineHeight: 1.7, color: L.faint, marginTop: "1rem", maxWidth: "46ch" }}>
+              Plataforma pública de inteligência eleitoral preditiva para o ciclo de 2027. Todas as áreas
+              acessíveis sem conta ou login, com fonte identificável, período e data de atualização em cada
+              indicador.
+            </p>
+            <p style={{ fontSize: "0.76rem", lineHeight: 1.7, color: L.faint, marginTop: "0.7rem", maxWidth: "46ch", borderLeft: "2px solid var(--aei-accent)", paddingLeft: "0.7rem" }}>
+              Métricas de atenção pública não representam a população e não são intenção de voto; estimativas
+              exibem metodologia e incerteza.
+            </p>
+          </div>
+
+          <nav aria-label="Explorar">
+            <div className="aei-footer-coltitle">Explorar</div>
+            {FOOTER_COL1.map((n) => <Link key={n.to} to={n.to}>{n.label}</Link>)}
           </nav>
-          <p style={{ fontSize: "0.78rem", lineHeight: 1.7, color: L.faint, maxWidth: 760 }}>
-            <strong style={{ color: L.muted }}>AEI — Angola Election Intelligence.</strong> Plataforma pública de
-            observatório de dados eleitorais: todas as áreas acessíveis sem conta ou login, com fonte identificável,
-            período e data de atualização em cada indicador. Métricas de atenção pública não representam a população
-            e não são intenção de voto; estimativas exibem metodologia e incerteza.
-          </p>
-          <p style={{ ...microL, color: L.faint, marginTop: "0.9rem" }}>
+
+          <nav aria-label="Inteligência">
+            <div className="aei-footer-coltitle">Inteligência</div>
+            {FOOTER_COL2.map((n) => <Link key={n.to} to={n.to}>{n.label}</Link>)}
+            <div className="aei-footer-coltitle" style={{ marginTop: "1.1rem" }}>Transparência</div>
+            {FOOTER_COL3.map((n) => <Link key={n.to} to={n.to}>{n.label}</Link>)}
+          </nav>
+        </div>
+
+        <div className="aei-footer-bottom">
+          <p>
             Portal atualizado em {today()} · saber · medir · prever — com fonte, com incerteza, para todos
+          </p>
+          <p style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem" }}>
+            <span style={{
+              width: 8, height: 8, borderRadius: "50%", display: "inline-block",
+              background: apiOk == null ? "var(--aei-faint)" : apiOk ? "var(--aei-green)" : "var(--aei-red)",
+            }} aria-hidden />
+            {apiOk == null ? "A verificar API" : apiOk ? "Sistema operacional" : "API indisponível"}
           </p>
         </div>
       </footer>

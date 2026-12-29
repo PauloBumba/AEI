@@ -1,0 +1,282 @@
+/* =============================================
+   MOBILE / PWA — tokens, base e comportamentos de app
+   =============================================
+   Carregado por último no styles.css: tudo aqui é mobile-only
+   (@media max-width: 991px — mesmo breakpoint do drawer/bottom nav)
+   ou prefers-reduced-motion. Desktop não é afetado.
+   ============================================= */
+
+:root {
+  /* Alvo de toque mínimo (guideline Android/iOS: 44–48px) */
+  --uni-touch-target: 44px;
+  /* Folha inferior (bottom sheet) — cantos e altura máxima */
+  --uni-sheet-radius: 16px;
+  --uni-sheet-max-h: 85dvh;
+}
+
+@media (max-width: 991px) {
+  /* Base 14→15px: leitura confortável em telas pequenas. O html usa px,
+     então rem dos componentes PrimeReact acompanha proporcionalmente. */
+  html {
+    font-size: 15px;
+  }
+
+  /* Remove o flash cinza de toque do WebKit — o :active já dá feedback. */
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  [role="button"] {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* iOS Safari dá zoom automático ao focar input com fonte <16px —
+     sem isto todo formulário "pula" de zoom ao tocar no campo. */
+  input,
+  select,
+  textarea,
+  .p-inputtext,
+  .p-dropdown,
+  .p-inputnumber-input,
+  .p-datepicker-input {
+    font-size: 16px !important;
+  }
+
+  /* Alvos de toque confortáveis nos botões PrimeReact (size small ≈31px). */
+  .p-button {
+    min-height: 40px;
+  }
+
+  /* Cabeçalho estilo app: o título da página vira o protagonista (o
+     breadcrumb "InfraControl > X" do desktop vira só o título). */
+  .layout-topbar-breadcrumb {
+    min-width: 0;
+  }
+
+  .layout-topbar-brand,
+  .layout-topbar-crumb-sep {
+    display: none;
+  }
+
+  .layout-topbar-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--uni-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Tabelas: rolagem horizontal suave em vez de espremer colunas.
+     A tabela mantém min-width para não virar texto de 1 palavra por linha;
+     a estratégia "cards" por página fica como evolução futura (T003 parcial). */
+  .p-datatable-wrapper,
+  .p-datatable {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .p-datatable table {
+    min-width: 560px;
+  }
+
+  /* <table> HTML cru (páginas de config/admin sem PrimeReact): o display
+     block vira scrollport e o wrapper anônimo interno preserva o layout
+     tabular — tabelas largas rolam por gesto em vez de espremer colunas.
+     Só <992px; desktop segue table nativo. */
+  .uni-panel table,
+  .uni-panel-body table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Bottom sheet — modais PrimeReact ancorados embaixo no mobile.
+   O Dialog do PrimeReact posiciona via inline style + transform;
+   os !important abaixo só valem <992px e o desktop segue centralizado. */
+@media (max-width: 991px) {
+  .p-dialog {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    top: auto !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    max-height: var(--uni-sheet-max-h);
+    border-radius: var(--uni-sheet-radius) var(--uni-sheet-radius) 0 0 !important;
+    transform: translateY(0) !important;
+    display: flex;
+    flex-direction: column;
+    animation: uni-sheet-up 0.18s ease-out;
+  }
+
+  .p-dialog .p-dialog-header {
+    border-radius: var(--uni-sheet-radius) var(--uni-sheet-radius) 0 0;
+    padding-top: calc(14px + env(safe-area-inset-top, 0px));
+  }
+
+  .p-dialog .p-dialog-content {
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  /* Alça visual de "arrastar para fechar" — convenção de bottom sheet. */
+  .p-dialog::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--uni-text-muted);
+    margin: 8px auto 0;
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  /* No celular sobra espaço só para o essencial do header: sino + avatar.
+     Busca já some no mesmo breakpoint (layout-sakai.css); "+" e refresh
+     ficam acessíveis dentro das páginas/menu. */
+  .layout-topbar-hide-sm {
+    display: none;
+  }
+}
+
+/* Seletor tabela/grid/kanban (F61): no mobile o EntityView força grid —
+   a chave não teria efeito visual, então some junto com a escolha.
+   O grid de cards já usa `auto-fill/minmax`, que colapsa para 1 coluna
+   em telas estreitas sem regra extra. */
+@media (max-width: 991px) {
+  .uni-view-switcher {
+    display: none;
+  }
+}
+
+/* Aviso honesto em telas não adaptáveis (F61-T007) — some ≥768px via JS
+   (MobileNotice), então aqui não precisa de media query. */
+.uni-mobile-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--uni-chip-blue-bg);
+  border: 1px solid var(--uni-accent);
+  color: var(--uni-text-secondary);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.uni-mobile-notice i {
+  color: var(--uni-accent);
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+
+@keyframes uni-sheet-up {
+  from {
+    transform: translateY(32px);
+    opacity: 0.4;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* Acessibilidade: respeita "reduzir movimento" do sistema operacional. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---- FilterBar/Toolbar: quebra em linhas no mobile --------------------
+   .uni-filter-bar é um PrimeReact Toolbar com todos os filtros numa
+   única linha flex — em telas <992px o conteúdo mínimo estourava a
+   viewport (incidents/users/reports medidos em 533/364/521px). Com
+   wrap os controles fluem para linhas seguintes, mantendo o toque. */
+@media (max-width: 991px) {
+  .uni-filter-bar.p-toolbar,
+  .uni-filter-bar .p-toolbar-group-start,
+  .uni-filter-bar .p-toolbar-group-center,
+  .uni-filter-bar .p-toolbar-group-end {
+    flex-wrap: wrap;
+    max-width: 100%;
+    row-gap: 8px;
+  }
+
+  /* As páginas montam o conteúdo do FilterBar em divs com
+     `display:flex` inline SEM flex-wrap — sem isto os filtros
+     (Select minWidth 160 + botões) mantêm ~533px e estouram a
+     viewport mesmo com o toolbar quebrando. */
+  .uni-filter-bar .p-toolbar-group-start > *,
+  .uni-filter-bar .p-toolbar-group-center > *,
+  .uni-filter-bar .p-toolbar-group-end > * {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+    row-gap: 8px;
+  }
+}
+
+/* ---- min-content guard: grids/flex não podem passar da viewport ------
+   Filhos de grid têm min-width:auto por padrão — um card/tabela larga
+   impõe a largura mínima da trilha e estoura a página inteira. */
+@media (max-width: 991px) {
+  .layout-main,
+  .layout-main > *,
+  .uni-panel,
+  .uni-dash-chart-card,
+  .uni-dash-main,
+  .uni-dash-side {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 991px) {
+  /* 100dvh desconta a barra de URL do browser mobile — 100vh a inclui e
+     deixava faixa vazia/rolagem extra em páginas de altura total
+     (login, landing pública, shell do app). Browsers antigos ignoram dvh
+     e ficam com o 100vh declarado nas folhas base. */
+  .uni-login,
+  .uni-public,
+  .uni-shell,
+  .layout-wrapper {
+    min-height: 100dvh;
+  }
+}
+
+/* ---- Grade empilhável: grids inline de formulário ---------------------
+   Várias páginas montam `display:grid` + `gridTemplateColumns` inline
+   (ex.: "1fr 220px", "180px 180px 1fr", "1fr 280px"). No desktop a regra
+   inline vale; abaixo de 992px a classe `.uni-stack-mobile` força UMA
+   coluna — o `!important` vence o estilo inline sem tocar na página.
+   Uso: manter o style inline como está e adicionar className="uni-stack-mobile". */
+@media (max-width: 991px) {
+  .uni-stack-mobile {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ---- PageHeader actions: grupos internos também quebram ----------------
+   As páginas passam `actions` como divs com `display:flex` inline sem
+   wrap (UsersPage busca+Convidar, ReportsPage 5 botões). O wrapper já
+   quebra entre grupos, mas cada grupo continuava ~360-520px fixo.
+   Forçar wrap nos filhos diretos resolve sem tocar nas páginas. */
+@media (max-width: 991px) {
+  .uni-page-actions > * {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+    row-gap: 8px;
+  }
+}

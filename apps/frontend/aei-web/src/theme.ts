@@ -1,87 +1,79 @@
-/* AEI design system — híbrido: institucional claro + painéis analíticos escuros
-   Tokens aprovados em docs/product/VISUAL_DIRECTION.md §1.3 (P1, 2026-12-20) */
+/* AEI design system — estilo UniFi dark + acento dourado
+   Todos os tokens são variáveis CSS definidas em index.css:
+   tema escuro por omissão, claro via [data-theme="light"] no <html>. */
 
-/* Camada analítica escura — painéis, dashboards, mapas, gráficos */
+/* Camada analítica — painéis, dashboards, mapas, gráficos */
 export const C = {
-  bg: "#0B2545", // azul profundo
-  panel: "rgba(255,255,255,0.045)",
-  border: "rgba(255,255,255,0.10)",
-  borderStrong: "rgba(255,255,255,0.18)",
-  text: "#E9EEF5",
-  muted: "#9DB0C8",
-  faint: "#8296B3",
-  accent: "#C9A227", // dourado discreto — nunca cor de dados
-  accentDim: "rgba(201,162,39,0.14)",
-  green: "#1B998B", // verde de dados
-  red: "#F47067",
-  blue: "#58A6FF",
+  bg: "var(--aei-bg)",
+  panel: "var(--aei-surface)",
+  border: "var(--aei-border)",
+  borderStrong: "var(--aei-border-strong)",
+  text: "var(--aei-text)",
+  muted: "var(--aei-muted)",
+  faint: "var(--aei-faint)",
+  accent: "var(--aei-accent)", // dourado UniFi — nunca cor de dados
+  accentDim: "var(--aei-accent-soft)",
+  green: "var(--aei-green)",
+  red: "var(--aei-red)",
+  blue: "var(--aei-blue)",
 };
 
-/* Camada institucional clara — páginas públicas, texto, metodologia */
+/* Superfície institucional — páginas, cabeçalho, rodapé, texto */
 export const L = {
-  bg: "#F4F6F8", // cinza claro
-  surface: "#FFFFFF", // branco
-  text: "#0B2545",
-  muted: "#4A5A70",
-  faint: "#5E6B7E",
-  border: "#E2E7ED",
-  borderStrong: "#C9D2DC",
-  blue: "#1D4E89", // azul institucional
-  blueSoft: "rgba(29,84,137,0.08)",
-  gold: "#C9A227",
-  green: "#157F72", // AA sobre claro
-  red: "#C0392B",
-  demo: "#9C6B1F", // marcação de dados fictícios
+  bg: "var(--aei-bg)",
+  surface: "var(--aei-surface)",
+  text: "var(--aei-text)",
+  muted: "var(--aei-muted)",
+  faint: "var(--aei-faint)",
+  border: "var(--aei-border)",
+  borderStrong: "var(--aei-border-strong)",
+  blue: "var(--aei-accent-text)", // acento ativo (navegação, links)
+  blueSoft: "var(--aei-accent-soft)",
+  gold: "var(--aei-accent)",
+  green: "var(--aei-green)",
+  red: "var(--aei-red)",
+  demo: "var(--aei-accent)",
 };
+
+/* Lê uma variável CSS resolvida (necessário para chart.js, que não resolve var()) */
+export const cssVar = (name: string, fallback = "") =>
+  (getComputedStyle(document.documentElement).getPropertyValue(name) || fallback).trim();
 
 export const card: React.CSSProperties = {
-  background: C.panel, border: `1px solid ${C.border}`, borderRadius: 14,
+  background: "var(--aei-surface)", border: "1px solid var(--aei-border)", borderRadius: 14,
   padding: "1.1rem 1.3rem",
 };
 export const cardL: React.CSSProperties = {
-  background: L.surface, border: `1px solid ${L.border}`, borderRadius: 12,
+  background: "var(--aei-surface)", border: "1px solid var(--aei-border)", borderRadius: 12,
   padding: "1.1rem 1.3rem",
 };
 export const micro: React.CSSProperties = {
-  fontSize: "0.68rem", letterSpacing: "0.12em", textTransform: "uppercase",
-  color: C.muted, fontWeight: 600,
+  fontSize: "0.66rem", letterSpacing: "0.12em", textTransform: "uppercase",
+  color: "var(--aei-muted)", fontWeight: 600,
 };
-export const microL: React.CSSProperties = { ...micro, color: L.muted };
+export const microL: React.CSSProperties = { ...micro, color: "var(--aei-muted)" };
 export const th: React.CSSProperties = {
   ...micro, textAlign: "left", padding: "0 0.7rem 0.55rem 0",
-  borderBottom: `1px solid ${C.borderStrong}`,
+  borderBottom: "1px solid var(--aei-border-strong)",
 };
 export const td: React.CSSProperties = {
-  padding: "0.55rem 0.7rem 0.55rem 0", borderBottom: `1px solid ${C.border}`,
-  fontSize: "0.88rem", verticalAlign: "middle",
+  padding: "0.55rem 0.7rem 0.55rem 0", borderBottom: "1px solid var(--aei-border)",
+  fontSize: "0.88rem", verticalAlign: "middle", color: "var(--aei-text)",
 };
 export const table: React.CSSProperties = { borderCollapse: "collapse", width: "100%" };
-/* Tabela sobre superfície clara */
-export const thL: React.CSSProperties = {
-  ...microL, textAlign: "left", padding: "0 0.7rem 0.55rem 0",
-  borderBottom: `1px solid ${L.borderStrong}`,
-};
-export const tdL: React.CSSProperties = {
-  padding: "0.55rem 0.7rem 0.55rem 0", borderBottom: `1px solid ${L.border}`,
-  fontSize: "0.88rem", verticalAlign: "middle", color: L.text,
-};
-/* Painel analítico escuro — blocos de dado sobre página clara */
+export const thL: React.CSSProperties = { ...th };
+export const tdL: React.CSSProperties = { ...td };
+/* Painel analítico — bloco de dado elevado sobre a página */
 export const panelDark: React.CSSProperties = {
-  background: C.bg, border: `1px solid ${C.border}`, borderRadius: 14,
-  padding: "1.2rem 1.4rem",
+  background: "var(--aei-surface)", border: "1px solid var(--aei-border)", borderRadius: 14,
+  padding: "1.2rem 1.4rem", color: "var(--aei-text)",
 };
-/* Página escura (camada analítica / páginas ainda não migradas) */
 export const page: React.CSSProperties = {
   fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
-  background: `radial-gradient(1200px 600px at 80% -10%, rgba(29,84,137,0.35), transparent 60%), ${C.bg}`,
-  color: C.text, minHeight: "100vh",
+  background: "var(--aei-page)", color: "var(--aei-text)", flex: "1 0 auto",
 };
-/* Página clara (camada institucional) */
-export const pageLight: React.CSSProperties = {
-  fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
-  background: L.bg, color: L.text, minHeight: "100vh",
-};
-export const wrap: React.CSSProperties = { maxWidth: 1180, margin: "0 auto", padding: "1.8rem 2.2rem 4rem" };
+export const pageLight: React.CSSProperties = page;
+export const wrap: React.CSSProperties = { maxWidth: 1180, margin: "0 auto", padding: "2rem 2.2rem 4rem" };
 export const fmt = (n: number) => n.toLocaleString("pt-AO");
 export const sent = (s: number | null) =>
   s == null ? "—" : `${s > 0 ? "+" : ""}${s.toFixed(2)}`;

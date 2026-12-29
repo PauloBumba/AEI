@@ -1,23 +1,34 @@
 import { useEffect, useState } from "react";
-import { C, L, card, cardL, micro, microL, table, td, pageLight, panelDark, wrap, api } from "../theme";
+import { C, api, today } from "../theme";
+import PageShell from "../components/ui/PageShell";
+import { EmptyState, ErrorState, LoadingBlock, PartialNotice, SourceChip } from "../components/ui/States";
 
 type ElectionResult = {
   Id: number; Percentage: number; Votes: number;
-  Candidate?: { FullName: string; Party?: { Name: string } };
+  Candidate?: { FullName: string; Party?: { Name: string; Acronym?: string } };
   Province?: { Name: string } | null;
 };
 type Election = { Id: number; Year: number; Type?: string };
 type Hist = { election: { Year: number }; results: ElectionResult[] };
+type Status = "loading" | "ok" | "error";
 
 export default function Historia() {
   const [elections, setElections] = useState<Election[]>([]);
   const [year, setYear] = useState(2022);
   const [hist, setHist] = useState<Hist | null>(null);
+  const [status, setStatus] = useState<Status>("loading");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => { api<Election[]>("/api/elections").then(e => setElections(e ?? [])); }, []);
   useEffect(() => {
-    api<Hist>(`/api/elections/${year}/results`).then(setHist);
-  }, [year]);
+    let alive = true;
+    api<Hist>(`/api/elections/${year}/results`).then(h => {
+      if (!alive) return;
+      setHist(h);
+      setStatus(h ? "ok" : "error");
+    });
+    return () => { alive = false; };
+  }, [year, attempt]);
 
   const national = hist?.results.filter(r => !r.Province).sort((a, b) => b.Percentage - a.Percentage) ?? [];
   const byProv = new Map<string, ElectionResult[]>();
@@ -25,71 +36,112 @@ export default function Historia() {
     const n = r.Province!.Name;
     byProv.set(n, [...(byProv.get(n) ?? []), r]);
   });
+  const leader = national[0];
 
   return (
-    <main style={pageLight}><div style={wrap}>
-      <div style={{ marginBottom: "1.4rem" }}>
-        <div style={microL}>História eleitoral</div>
-        <h1 style={{ fontSize: "1.4rem", margin: "0.3rem 0" }}>1992 — 2022</h1>
-        <p style={{ color: L.muted, fontSize: "0.85rem" }}>
-          Resultados oficiais CNE por eleição e província — base do prior estrutural das previsões 2027.
-        </p>
-      </div>
-
-      <div style={{ display: "flex", gap: "0.4rem", marginBottom: "1rem", flexWrap: "wrap" }}>
+    <PageShell
+      kicker="História eleitoral"
+      title="1992 — 2022"
+      description="Resultados oficiais CNE por eleição e província — a âncora de calibração das estimativas 2027."
+      meta={<SourceChip source="CNE — Comissão Nacional Eleitoral" period="ciclos 1992–2022" />}
+    >
+      <div className="aei-filterbar">
+        <span className="aei-filterbar-label">Ciclo</span>
         {elections.map(e => (
-          <button key={e.Id} onClick={() => setYear(e.Year)} style={{
-            ...microL, padding: "0.35rem 0.8rem", borderRadius: 99, cursor: "pointer",
-            border: `1px solid ${year === e.Year ? L.blue : L.border}`,
-            background: year === e.Year ? L.blueSoft : L.surface,
-            color: year === e.Year ? L.blue : L.muted,
-          }}>{e.Year}</button>
+          <button key={e.Id} type="button" className="aei-chip"
+            aria-pressed={year === e.Year}
+            onClick={() => { setYear(e.Year); setStatus("loading"); }}>
+            {e.Year}
+          </button>
         ))}
+        {elections.length === 0 && status === "loading" && (
+          <span style={{ color: "var(--aei-faint)", fontSize: "0.8rem" }}>A carregar ciclos…</span>
+        )}
       </div>
 
-      {hist && national.length > 0 && (
-        <div style={panelDark}>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1.3fr", gap: "0.9rem" }}>
-          <div style={card}>
-            <div style={micro}>Nacional {hist.election.Year}</div>
-            <table style={{ ...table, marginTop: "0.6rem" }}>
-              <tbody>{national.map(r => (
-                <tr key={r.Id}>
-                  <td style={td}>{r.Candidate?.FullName}</td>
-                  <td style={{ ...td, color: C.muted }}>{r.Candidate?.Party?.Name}</td>
-                  <td style={{ ...td, fontWeight: 600 }}>{r.Percentage.toFixed(2)}%</td>
-                </tr>))}
-              </tbody>
-            </table>
-          </div>
-          <div style={card}>
-            <div style={micro}>Por província · top 2</div>
-            <div style={{ maxHeight: 420, overflowY: "auto", marginTop: "0.6rem" }}>
-              {[...byProv.entries()].sort().map(([prov, rs]) => {
-                const top2 = [...rs].sort((a, b) => b.Percentage - a.Percentage).slice(0, 2);
-                return (
-                  <div key={prov} style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8rem", padding: "0.32rem 0", borderBottom: `1px solid ${C.border}` }}>
-                    <span>{prov}</span>
-                    <span style={{ color: C.muted }}>
-                      {top2.map((r, i) => (
-                        <span key={r.Id} style={{ marginLeft: i ? "0.8rem" : 0, color: i === 0 ? C.accent : C.muted, fontWeight: i === 0 ? 600 : 400 }}>
-                          {r.Candidate?.Party?.Name} {r.Percentage.toFixed(1)}%
-                        </span>
-                      ))}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-        </div>
+      {status === "loading" && <LoadingBlock label={`A carregar resultados de ${year}…`} lines={5} />}
+      {status === "error" && (
+        <ErrorState message={`Não foi possível carregar os resultados de ${year}.`} onRetry={() => { setStatus("loading"); setAttempt(a => a + 1); }} />
       )}
-      {hist && !national.length && (
-        <div style={{ ...cardL, color: L.muted, fontSize: "0.85rem" }}>
-          Sem resultados detalhados para {hist.election.Year} — ingestão pendente (fonte: CNE).
-        </div>
+
+      {status === "ok" && national.length === 0 && (
+        <EmptyState
+          title="Sem dados carregados"
+          message={`Sem resultados detalhados para ${year} — ingestão pendente (fonte: CNE).`}
+        />
       )}
-    </div></main>
+
+      {status === "ok" && national.length > 0 && (
+        <>
+          {leader && (
+            <p className="aei-takeaway" style={{ marginTop: 0, marginBottom: "1.1rem", maxWidth: "72ch" }}>
+              Ciclo {hist?.election.Year}: {leader.Candidate?.FullName} encabeça o resultado nacional com{" "}
+              {leader.Percentage.toFixed(2)}% — detalhe territorial em {byProv.size} de 21 províncias.
+            </p>
+          )}
+          <PartialNotice available={byProv.size} total={21} noun="províncias" />
+          <div className="grid">
+            <section className="aei-panel col-12 md:col-5">
+              <header style={{ marginBottom: "0.85rem" }}>
+                <div style={{ fontSize: "0.64rem", fontWeight: 700, letterSpacing: "0.13em", textTransform: "uppercase", color: "var(--aei-accent-text)" }}>
+                  Nacional · {hist?.election.Year}
+                </div>
+                <h2 style={{ fontSize: "1.02rem", fontWeight: 720, margin: "0.3rem 0 0" }}>Resultado declarado</h2>
+              </header>
+              <table className="aei-table">
+                <caption className="aei-vh">Resultado nacional de {hist?.election.Year}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Candidato</th>
+                    <th scope="col">Partido</th>
+                    <th scope="col" className="num">%</th>
+                  </tr>
+                </thead>
+                <tbody>{national.map((r, i) => (
+                  <tr key={r.Id}>
+                    <td style={{ fontWeight: i === 0 ? 700 : 500, whiteSpace: "nowrap" }}>{r.Candidate?.FullName}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      <span style={{ fontWeight: 700, color: "var(--aei-accent-text)" }}>
+                        {r.Candidate?.Party?.Acronym ?? r.Candidate?.Party?.Name ?? "—"}
+                      </span>
+                    </td>
+                    <td className="num pct">{r.Percentage.toFixed(2)}%</td>
+                  </tr>))}
+                </tbody>
+              </table>
+            </section>
+
+            <section className="aei-panel col-12 md:col-7">
+              <header style={{ marginBottom: "0.85rem" }}>
+                <div style={{ fontSize: "0.64rem", fontWeight: 700, letterSpacing: "0.13em", textTransform: "uppercase", color: "var(--aei-accent-text)" }}>
+                  Território · {hist?.election.Year}
+                </div>
+                <h2 style={{ fontSize: "1.02rem", fontWeight: 720, margin: "0.3rem 0 0" }}>Top 2 por província</h2>
+              </header>
+              <div style={{ maxHeight: 420, overflowY: "auto" }}>
+                {[...byProv.entries()].sort().map(([prov, rs]) => {
+                  const top2 = [...rs].sort((a, b) => b.Percentage - a.Percentage).slice(0, 2);
+                  return (
+                    <div key={prov} className="aei-rank" style={{ borderBottom: `1px solid ${C.border}`, borderRadius: 0 }}>
+                      <span style={{ flex: 1, minWidth: 0, fontWeight: 600, fontSize: "0.84rem" }}>{prov}</span>
+                      <span style={{ color: C.muted, fontSize: "0.8rem", textAlign: "right" }}>
+                        {top2.map((r, i) => (
+                          <span key={r.Id} style={{ marginLeft: i ? "0.8rem" : 0, color: i === 0 ? "var(--aei-accent-text)" : C.muted, fontWeight: i === 0 ? 700 : 500 }}>
+                            {r.Candidate?.Party?.Acronym ?? r.Candidate?.Party?.Name} {r.Percentage.toFixed(1)}%
+                          </span>
+                        ))}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
+          <p className="aei-source" style={{ marginTop: "0.9rem" }}>
+            CNE · resultados por eleição · atual. {today()}
+          </p>
+        </>
+      )}
+    </PageShell>
   );
 }

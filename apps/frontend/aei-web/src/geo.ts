@@ -1,0 +1,21 @@
+/* Nomes geoBoundaries ADM1 → códigos/nomes da API AEI (divisão atual: 21 províncias) */
+export const GEO_TO_API: Record<string, string[]> = {
+  Bengo: ["Bengo"],
+  Benguela: ["Benguela"],
+  "Bié": ["Bié"],
+  Cabinda: ["Cabinda"],
+  "Cuando Cubango": ["Cuando", "Cubango"],
+  "Cuanza Norte": ["Cuanza-Norte"],
+  "Cuanza Sul": ["Cuanza-Sul"],
+  Cunene: ["Cunene"],
+  Huambo: ["Huambo"],
+  Huíla: ["Huíla"],
+  Luanda: ["Luanda", "Icolo e Bengo"],
+  "Lunda Norte": ["Lunda-Norte"],
+  "Lunda Sul": ["Lunda-Sul"],
+  Malanje: ["Malanje"],
+  Moxico: ["Moxico", "Moxico-Leste"],
+  Namibe: ["Namibe"],
+  "Uíge": ["Uíge"],
+  Zaire: ["Zaire"],
+};
